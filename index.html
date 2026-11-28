@@ -103,37 +103,31 @@ canvas{display:block;width:min(100%,520px);height:auto;margin:auto;background:#f
    const x=0, y=900, w=1200, bottom=1600;
    ctx.strokeStyle='#111827';ctx.lineWidth=3;ctx.strokeRect(x,y,w,bottom-y);
    ctx.fillStyle='#111827';ctx.textAlign='left';
-   const left=85,right=1115;
-   function row(label,val,yy,opts={}){
-     ctx.font='bold 40px Arial';ctx.fillText(label,left,yy);
-     const labelW=ctx.measureText(label).width+12;
-     ctx.font='38px Arial';
-     const start=left+labelW;
-     const max=right-start;
-     const count=wrapText(val,start,yy,Math.max(100,max),43,opts.lines||1);
-     const endY=yy+Math.max(0,count-1)*39+9;
-     ctx.beginPath();ctx.lineWidth=2.5;ctx.moveTo(start,endY);ctx.lineTo(right,endY);ctx.stroke();
+
+   const left=24, right=1175;
+   function field(label,val,labelX,valueX,lineEnd,yy,fontSize=42){
+     ctx.font=`bold ${fontSize}px Arial`;
+     ctx.fillText(label,labelX,yy);
+     ctx.font=`${fontSize}px Arial`;
+     wrapText(val,valueX,yy,lineEnd-valueX-8,fontSize+5,1);
+     ctx.beginPath();ctx.lineWidth=2.5;
+     ctx.moveTo(valueX-4,yy+9);ctx.lineTo(lineEnd,yy+9);ctx.stroke();
    }
-   row('NOME:',value('name'),970);
-   row('RG:',value('rg'),1055);
-   row('VULGO:',value('nickname'),1140);
-   row('END.:',value('address'),1225,{lines:2});
-   row('OCORRÊNCIA:',value('occurrence'),1335,{lines:2});
-   ctx.font='bold 38px Arial';ctx.fillText('ART.:',left,1450);
-   ctx.font='36px Arial';ctx.fillText(value('article'),left+125,1450);
-   ctx.beginPath();ctx.moveTo(left+120,1462);ctx.lineTo(500,1462);ctx.stroke();
-   ctx.font='bold 38px Arial';ctx.fillText('DP:',550,1450);
-   ctx.font='36px Arial';wrapText(value('dp'),635,1450,480,40,1);
-   ctx.beginPath();ctx.moveTo(630,1462);ctx.lineTo(right,1462);ctx.stroke();
-   ctx.font='bold 35px Arial';ctx.fillText('BOPM:',left,1555);
-   ctx.font='34px Arial';ctx.fillText(value('bopm'),205,1555);
-   ctx.beginPath();ctx.moveTo(200,1567);ctx.lineTo(430,1567);ctx.stroke();
-   ctx.font='bold 35px Arial';ctx.fillText('BOPC:',455,1555);
-   ctx.font='34px Arial';ctx.fillText(value('bopc'),590,1555);
-   ctx.beginPath();ctx.moveTo(585,1567);ctx.lineTo(800,1567);ctx.stroke();
-   ctx.font='bold 35px Arial';ctx.fillText('DATA:',830,1555);
-   ctx.font='34px Arial';ctx.fillText(value('date'),950,1555);
-   ctx.beginPath();ctx.moveTo(945,1567);ctx.lineTo(right,1567);ctx.stroke();
+
+   field('NOME:',value('name'),left,190,right,970,42);
+   field('RG:',value('rg'),left,105,500,1055,40);
+   field('VULGO:',value('nickname'),520,665,right,1055,40);
+   field('END.:',value('address'),left,180,right,1140,40);
+
+   ctx.beginPath();ctx.lineWidth=2.5;ctx.moveTo(left,1215);ctx.lineTo(right,1215);ctx.stroke();
+
+   field('OCORRÊNCIA:',value('occurrence'),left,285,right,1300,40);
+   field('ART.:',value('article'),left,110,500,1405,40);
+   field('DP:',value('dp'),520,600,right,1405,40);
+
+   field('BOPM:',value('bopm'),left,150,330,1510,34);
+   field('BOPC:',value('bopc'),350,475,770,1510,34);
+   field('DATA:',value('date'),790,900,right,1510,34);
  }
  $('photo').addEventListener('change', e=>{
    const file=e.target.files[0];
