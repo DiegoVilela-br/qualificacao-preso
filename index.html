@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#172554">
+    <title>Qualificação de Preso</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+
+<meta name="theme-color" content="#1f2937">
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Qualificação">
+
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+</head>
+
+<script>
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js')
+            .then(() => console.log('Aplicativo preparado para uso offline!'))
+            .catch(error => console.error('Erro ao registrar:', error));
+    });
+}
+</script>
+
+<body>
+    <div class="wrap">
+        <header>
+            <h1>Qualificação de Preso</h1>
+            <p>Selecione uma fotografia e gere a ficha com a imagem original.</p>
+        </header>
+        <div class="layout">
+            <section class="panel">
+                <h2>1. Preencha os dados</h2>
+                <label for="photo">Fotografia</label>
+                <input id="photo" type="file" accept="image/*">
+                <label for="name">Nome completo</label><input id="name" maxlength="100" placeholder="Nome completo">
+                <div class="grid2">
+                    <div><label for="rg">RG</label><input id="rg" maxlength="30" placeholder="RG"></div>
+                    <div><label for="nickname">Vulgo</label><input id="nickname" maxlength="50" placeholder="Vulgo">
+                    </div>
+                </div>
+                <label for="address">Endereço</label><input id="address" maxlength="160" placeholder="Endereço">
+                <label for="occurrence">Ocorrência</label><textarea id="occurrence" rows="2" maxlength="220"
+                    placeholder="Descrição resumida da ocorrência"></textarea>
+                <div class="grid2">
+                    <div><label for="article">Art.</label><input id="article" maxlength="50" placeholder="Artigo"></div>
+                    <div><label for="dp">DP</label><input id="dp" maxlength="60" placeholder="Delegacia"></div>
+                </div>
+                <div class="grid2">
+                    <div><label for="bopm">BOPM</label><input id="bopm" maxlength="40" placeholder="Número"></div>
+                    <div><label for="bopc">BOPC</label><input id="bopc" maxlength="40" placeholder="Número"></div>
+                </div>
+                <label for="date">Data</label><input id="date" type="date">
+                <button class="primary" id="download">Gerar e baixar imagem PNG</button>
+                <p class="note">A fotografia é inserida na ficha sem alteração ou remoção do fundo. A imagem é
+                    processada no próprio navegador. Utilize somente dados que você esteja autorizado a tratar.</p>
+            </section>
+            <section class="panel">
+                <div class="preview-head">
+                    <h2>2. Pré-visualização</h2><button class="secondary" id="clear" type="button">Limpar</button>
+                </div>
+                <div class="preview-box"><canvas id="canvas" width="1200" height="1410"
+                        aria-label="Prévia da ficha gerada"></canvas></div>
+                <div class="status" id="status" aria-live="polite">A prévia é atualizada conforme você preenche os
+                    campos.</div>
+                <div class="actions"><button class="secondary" id="downloadJpg" type="button">Baixar JPG</button></div>
+            </section>
+        </div>
+    </div>
+    <script src="script.js"></script>
+</body>
+
+</html>
