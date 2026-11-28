@@ -1,0 +1,201 @@
+(() => {
+  const $ = id => document.getElementById(id);
+  const canvas = $('canvas'), ctx = canvas.getContext('2d');
+  let photo = null, photoUrl = null;
+  const fields = ['name', 'rg', 'nickname', 'address', 'occurrence', 'article', 'dp', 'bopm', 'bopc', 'date'];
+
+  function value(id) {
+    const v = $(id).value.trim();
+    if (id === 'date' && v) {
+      const [y, m, d] = v.split('-');
+      return `${d}/${m}/${y}`;
+    }
+    return v ? v.toLocaleUpperCase('pt-BR') : '—';
+  }
+
+  function wrapText(text, x, y, maxWidth, lineHeight, maxLines = 2) {
+    const words = String(text).split(/\s+/);
+    let line = '', lines = [];
+    for (const word of words) {
+      const test = line ? line + ' ' + word : word;
+      if (ctx.measureText(test).width > maxWidth && line) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = test;
+      }
+    }
+    if (line) lines.push(line);
+    if (lines.length > maxLines) {
+      lines = lines.slice(0, maxLines);
+      let last = lines[maxLines - 1];
+      while (ctx.measureText(last + '…').width > maxWidth && last.length) last = last.slice(0, -1);
+      lines[maxLines - 1] = last + '…';
+    }
+    lines.forEach((ln, i) => ctx.fillText(ln, x, y + i * lineHeight));
+    return lines.length;
+  }
+
+  function draw() {
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, 1200, 1650);
+
+    const photoArea = { x: 0, y: 0, w: 1200, h: 900 };
+    if (photo) {
+      const scale = Math.min(photoArea.w / photo.width, photoArea.h / photo.height);
+      const w = photo.width * scale, h = photo.height * scale;
+      ctx.drawImage(photo, photoArea.x + (photoArea.w - w) / 2, photoArea.y + (photoArea.h - h) / 2, w, h);
+    } else {
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fillRect(photoArea.x, photoArea.y, photoArea.w, photoArea.h);
+      ctx.fillStyle = '#64748b';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 38px Arial';
+      ctx.fillText('FOTOGRAFIA', 600, 455);
+      ctx.textAlign = 'left';
+    }
+
+    const left = 24, right = 1175;
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(0, 900, 1200, 510);
+    ctx.fillStyle = '#111827';
+    ctx.textAlign = 'left';
+
+    function field(label,val,labelX,valueX,lineEnd,y,fontSize=42,maxLines=1,underline=true,fullWidthContinuation=false){
+
+    ctx.font=`bold ${fontSize}px Arial`;
+    ctx.fillText(label,labelX,y);
+
+    ctx.font=`${fontSize}px Arial`;
+
+    let lines=[];
+    let current='';
+    let currentX=valueX;
+    let maxWidth=lineEnd-valueX-8;
+
+    const words=String(val).split(/\s+/);
+
+    for(const word of words){
+
+        const test=current ? current+' '+word : word;
+
+        if(ctx.measureText(test).width>maxWidth && current){
+
+            lines.push({text:current,x:currentX});
+
+            current=word;
+
+            if(fullWidthContinuation){
+                currentX=labelX;
+                maxWidth=lineEnd-labelX-8;
+            }
+
+        }else{
+            current=test;
+        }
+    }
+
+    if(current){
+        lines.push({text:current,x:currentX});
+    }
+
+    if(lines.length>maxLines){
+        lines=lines.slice(0,maxLines);
+
+        let last=lines[maxLines-1].text;
+
+        while(ctx.measureText(last+'…').width>maxWidth && last.length){
+            last=last.slice(0,-1);
+        }
+
+        lines[maxLines-1].text=last+'…';
+    }
+
+    lines.forEach((line,i)=>{
+        ctx.fillText(line.text,line.x,y+i*(fontSize+5));
+    });
+
+    if(underline){
+        ctx.beginPath();
+        ctx.lineWidth=2.5;
+
+        const lineY=y+(lines.length-1)*(fontSize+5)+9;
+        const startX=fullWidthContinuation && lines.length>1 ? labelX : valueX;
+
+        ctx.moveTo(startX-4,lineY);
+        ctx.lineTo(lineEnd,lineY);
+        ctx.stroke();
+    }
+}
+
+    field('NOME:', value('name'), left, 190, right, 970, 42);
+    field('RG:', value('rg'), left, 105, 500, 1035, 40);
+    field('VULGO:', value('nickname'), 520, 700, right, 1035, 40);
+    field('END.:',value('address'),left,180,right,1085,40,2,false,true);
+
+
+    field('OCORRÊNCIA:',value('occurrence'),left,350,right,1180,40,2,true,true);
+    field('ART.:', value('article'), left, 145, 500, 1280, 40);
+    field('DP:', value('dp'), 520, 600, right, 1280, 40);
+
+    field('BOPM:', value('bopm'), left, 150, 330, 1350, 34);
+    field('BOPC:', value('bopc'), 350, 475, 770, 1350, 34);
+    field('DATA:', value('date'), 790, 900, right, 1350, 34);
+  }
+
+  $('photo').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      $('status').textContent = 'Selecione um arquivo de imagem válido.';
+      return;
+    }
+    if (photoUrl) {
+      URL.revokeObjectURL(photoUrl);
+      photoUrl = null;
+    }
+    const img = new Image();
+    photoUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      photo = img;
+      draw();
+      $('status').textContent = 'Fotografia carregada. A imagem original será usada na ficha.';
+    };
+    img.onerror = () => {
+      photo = null;
+      draw();
+      $('status').textContent = 'Não foi possível abrir essa imagem. Tente outro arquivo JPG ou PNG.';
+    };
+    img.src = photoUrl;
+  });
+
+  fields.forEach(id => $(id).addEventListener('input', draw));
+
+  function download(type) {
+    draw();
+    const mime = type === 'jpg' ? 'image/jpeg' : 'image/png';
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL(mime, .94);
+    a.download = `ficha-identificacao.${type}`;
+    a.click();
+    $('status').textContent = `Imagem ${type.toUpperCase()} gerada.`;
+  }
+
+  $('download').addEventListener('click', () => download('png'));
+  $('downloadJpg').addEventListener('click', () => download('jpg'));
+
+  $('clear').addEventListener('click', () => {
+    fields.forEach(id => $(id).value = '');
+    $('photo').value = '';
+    photo = null;
+    if (photoUrl) {
+      URL.revokeObjectURL(photoUrl);
+      photoUrl = null;
+    }
+    draw();
+    $('status').textContent = 'Formulário limpo.';
+  });
+
+  draw();
+})();
