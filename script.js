@@ -30,7 +30,47 @@
   return `${corpoFormatado}-${verificador}`;
 }
 
-  function value(id) {
+function pendenciasFicha() {
+  const pendencias = [];
+
+  if (!photo) pendencias.push('Fotografia');
+  if (!$('name').value.trim()) pendencias.push('Nome completo');
+
+  const rgDigitos = $('rg').value.replace(/[^0-9X]/gi, '');
+  if (!rgDigitos) {
+    pendencias.push('RG');
+  } else if (rgDigitos.length < 7) {
+    pendencias.push('RG incompleto');
+  }
+
+  if (!$('occurrence').value.trim()) pendencias.push('Ocorrência');
+  if (!$('article').value.trim()) pendencias.push('Artigo');
+  if (!$('dp').value.trim()) pendencias.push('DP');
+  if (!$('date').value) pendencias.push('Data');
+
+  return pendencias;
+}
+
+function atualizarConferencia() {
+  const pendencias = pendenciasFicha();
+  const check = $('check');
+
+  if (!pendencias.length) {
+    check.className = 'check ok';
+    check.innerHTML = '<strong>Conferência:</strong> ficha completa.';
+    return pendencias;
+  }
+
+  check.className = 'check warn';
+  check.innerHTML =
+    '<strong>Conferência — falta preencher:</strong><ul>' +
+    pendencias.map(item => `<li>${item}</li>`).join('') +
+    '</ul>';
+
+  return pendencias;
+}
+
+function value(id) {
     const v = $(id).value.trim();
     if (id === 'date' && v) {
       const [y, m, d] = v.split('-');
@@ -168,9 +208,10 @@
     field('BOPM:', value('bopm'), left, 150, 330, 1350, 34);
     field('BOPC:', value('bopc'), 350, 475, 770, 1350, 34);
     field('DATA:', value('date'), 790, 900, right, 1350, 34);
-  }
+atualizarConferencia();
+}
 
-  $('photo').addEventListener('change', e => {
+$('photo').addEventListener('change', e => {
     const file = e.target.files[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {

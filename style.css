@@ -105,6 +105,32 @@ button {
     margin-top: 18px
 }
 
+.check {
+    margin-top: 16px;
+    padding: 12px;
+    border: 1px solid;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 1.45
+}
+
+.check.warn {
+    background: #fff7ed;
+    border-color: #fed7aa;
+    color: #9a3412
+}
+
+.check.ok {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+    color: #166534
+}
+
+.check ul {
+    margin: 8px 0 0;
+    padding-left: 20px
+}
+
 .secondary {
     background: #e2e8f0;
     color: #172033

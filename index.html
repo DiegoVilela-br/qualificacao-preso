@@ -22,7 +22,8 @@
                 <input id="photo" type="file" accept="image/*">
                 <label for="name">Nome completo</label><input id="name" maxlength="100" placeholder="Nome completo">
                 <div class="grid2">
-                    <div><label for="rg">RG</label><input id="rg" maxlength="12" placeholder="00000000-0" inputmode="numeric" autocomplete="off"></div>
+                    <div><label for="rg">RG</label><input id="rg" maxlength="12" placeholder="00.000.000-0"
+                            inputmode="numeric" autocomplete="off"></div>
                     <div><label for="nickname">Vulgo</label><input id="nickname" maxlength="50" placeholder="Vulgo">
                     </div>
                 </div>
@@ -38,6 +39,7 @@
                     <div><label for="bopc">BOPC</label><input id="bopc" maxlength="40" placeholder="Número"></div>
                 </div>
                 <label for="date">Data</label><input id="date" type="date">
+                <div class="check warn" id="check" aria-live="polite"></div>
                 <button class="primary" id="download">Gerar e baixar imagem PNG</button>
                 <p class="note">A fotografia é inserida na ficha sem alteração ou remoção do fundo. A imagem é
                     processada no próprio navegador. Utilize somente dados que você esteja autorizado a tratar.</p>
