@@ -105,6 +105,22 @@ button {
     margin-top: 18px
 }
 
+.draft-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    font-size: 14px;
+    font-weight: 400;
+    cursor: pointer
+}
+
+.draft-option input {
+    width: auto;
+    margin: 0
+}
+
+
 .check {
     margin-top: 16px;
     padding: 12px;

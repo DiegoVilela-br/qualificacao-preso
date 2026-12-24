@@ -2,6 +2,7 @@
   const $ = id => document.getElementById(id);
   const canvas = $('canvas'), ctx = canvas.getContext('2d');
   let photo = null, photoUrl = null;
+let fotoRascunho = null;
   let confirmarLimpeza = false;
   let confirmarDownload = false;
   let temporizadorDownload = null;
@@ -19,6 +20,101 @@
     $('share').textContent = 'Compartilhar ficha';
   }
   const fields = ['name', 'rg', 'nickname', 'address', 'occurrence', 'article', 'dp', 'bopm', 'bopc', 'date'];
+  const CHAVE_RASCUNHO = 'qualificacao_rascunho_v1';
+  const CHAVE_APAGAR_RASCUNHO = 'qualificacao_apagar_rascunho';
+  const PRAZO_RASCUNHO = 24 * 60 * 60 * 1000;
+
+  function salvarRascunho() {
+  const dados = {};
+  fields.forEach(id => dados[id] = $(id).value);
+
+  const registro = {
+    salvoEm: Date.now(),
+    dados,
+    foto: fotoRascunho
+  };
+
+  try {
+    localStorage.setItem(CHAVE_RASCUNHO, JSON.stringify(registro));
+  } catch (erro) {
+    try {
+      localStorage.setItem(
+        CHAVE_RASCUNHO,
+        JSON.stringify({ ...registro, foto: null })
+      );
+    } catch (erro2) {
+      // Se o navegador bloquear o armazenamento, a ficha continua funcionando.
+    }
+  }
+}
+
+function prepararFotoRascunho(img) {
+  const maximo = 1200;
+  const escala = Math.min(1, maximo / Math.max(img.naturalWidth, img.naturalHeight));
+  const largura = Math.max(1, Math.round(img.naturalWidth * escala));
+  const altura = Math.max(1, Math.round(img.naturalHeight * escala));
+  const temporario = document.createElement('canvas');
+
+  temporario.width = largura;
+  temporario.height = altura;
+
+  const contexto = temporario.getContext('2d');
+  contexto.fillStyle = '#fff';
+  contexto.fillRect(0, 0, largura, altura);
+  contexto.drawImage(img, 0, 0, largura, altura);
+
+  return temporario.toDataURL('image/jpeg', .85);
+}
+
+
+  function apagarRascunho() {
+    try {
+      localStorage.removeItem(CHAVE_RASCUNHO);
+    } catch (erro) {
+      // Nada a fazer se o armazenamento estiver bloqueado.
+    }
+  }
+
+  function restaurarRascunho() {
+    try {
+      const apagarAutomatico =
+        localStorage.getItem(CHAVE_APAGAR_RASCUNHO) !== '0';
+      $('autoDeleteDraft').checked = apagarAutomatico;
+
+      const bruto = localStorage.getItem(CHAVE_RASCUNHO);
+      if (!bruto) return false;
+
+      const rascunho = JSON.parse(bruto);
+      const expirado =
+        !rascunho.salvoEm ||
+        Date.now() - rascunho.salvoEm > PRAZO_RASCUNHO;
+
+      if (apagarAutomatico && expirado) {
+        apagarRascunho();
+        return false;
+      }
+
+      fields.forEach(id => {
+  if (rascunho.dados && typeof rascunho.dados[id] === 'string') {
+    $(id).value = rascunho.dados[id];
+  }
+});
+
+if (typeof rascunho.foto === 'string' && rascunho.foto) {
+  fotoRascunho = rascunho.foto;
+  const img = new Image();
+  img.onload = () => {
+    photo = img;
+    draw();
+  };
+  img.src = fotoRascunho;
+}
+
+return true;
+    } catch (erro) {
+      return false;
+    }
+  }
 
   function preencherDataAtual() {
     const hoje = new Date();
@@ -241,15 +337,19 @@
     const img = new Image();
     photoUrl = URL.createObjectURL(file);
     img.onload = () => {
-      photo = img;
-      draw();
-      $('status').textContent = 'Fotografia carregada. A imagem original será usada na ficha.';
-    };
-    img.onerror = () => {
-      photo = null;
-      draw();
-      $('status').textContent = 'Não foi possível abrir essa imagem. Tente outro arquivo JPG ou PNG.';
-    };
+  photo = img;
+  fotoRascunho = prepararFotoRascunho(img);
+  salvarRascunho();
+  draw();
+  $('status').textContent = 'Fotografia carregada e salva no rascunho deste aparelho.';
+};
+img.onerror = () => {
+  photo = null;
+  fotoRascunho = null;
+  salvarRascunho();
+  draw();
+  $('status').textContent = 'Não foi possível abrir essa imagem. Tente outro arquivo JPG ou PNG.';
+};
     img.src = photoUrl;
   });
 
@@ -260,8 +360,25 @@
       $(id).value = mascaraRG($(id).value);
     }
 
+    salvarRascunho();
     draw();
   }));
+
+  $('autoDeleteDraft').addEventListener('change', e => {
+    try {
+      localStorage.setItem(
+        CHAVE_APAGAR_RASCUNHO,
+        e.target.checked ? '1' : '0'
+      );
+    } catch (erro) {
+      // A escolha vale só nesta abertura se o armazenamento estiver bloqueado.
+    }
+
+    salvarRascunho();
+    $('status').textContent = e.target.checked
+      ? 'O rascunho será apagado automaticamente após 24 horas.'
+      : 'O rascunho só será apagado quando você tocar em Limpar.';
+  });
 
   function slugArquivo(texto) {
     return String(texto || '')
@@ -320,91 +437,91 @@
   }
 
   async function compartilhar() {
-  if (!confirmarGeracao()) return;
+    if (!confirmarGeracao()) return;
 
-  cancelarConfirmacaoDownload();
-  draw();
+    cancelarConfirmacaoDownload();
+    draw();
 
-  const mime = 'image/jpeg';
-  const blob = await new Promise(resolve => canvas.toBlob(resolve, mime, .94));
+    const mime = 'image/jpeg';
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, mime, .94));
 
-  if (!blob) {
-    $('status').textContent = 'Não foi possível gerar a imagem para compartilhar.';
-    return;
-  }
-
-  const arquivo = new File([blob], nomeArquivo('jpg'), { type: mime });
-
-  if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
-    try {
-      await navigator.share({
-        files: [arquivo],
-        title: 'Ficha de qualificação'
-      });
-      $('status').textContent = 'Ficha compartilhada.';
-    } catch (erro) {
-      if (erro.name !== 'AbortError') {
-        $('status').textContent = 'Não foi possível compartilhar. Use o botão Baixar JPG.';
-      }
+    if (!blob) {
+      $('status').textContent = 'Não foi possível gerar a imagem para compartilhar.';
+      return;
     }
-    return;
-  }
 
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = nomeArquivo('jpg');
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  $('status').textContent =
-    'Compartilhamento não disponível neste navegador. A ficha JPG foi baixada.';
-}
+    const arquivo = new File([blob], nomeArquivo('jpg'), { type: mime });
 
-async function compartilhar() {
-  if (!confirmarGeracao()) return;
-
-  cancelarConfirmacaoDownload();
-  draw();
-
-  const mime = 'image/jpeg';
-  const blob = await new Promise(resolve => canvas.toBlob(resolve, mime, .94));
-
-  if (!blob) {
-    $('status').textContent = 'Não foi possível gerar a imagem para compartilhar.';
-    return;
-  }
-
-  const arquivo = new File([blob], nomeArquivo('jpg'), { type: mime });
-
-  if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
-    try {
-      await navigator.share({
-        files: [arquivo],
-        title: 'Ficha de qualificação'
-      });
-      $('status').textContent = 'Ficha compartilhada.';
-    } catch (erro) {
-      if (erro.name !== 'AbortError') {
-        $('status').textContent = 'Não foi possível compartilhar. Use o botão Baixar JPG.';
+    if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+      try {
+        await navigator.share({
+          files: [arquivo],
+          title: 'Ficha de qualificação'
+        });
+        $('status').textContent = 'Ficha compartilhada.';
+      } catch (erro) {
+        if (erro.name !== 'AbortError') {
+          $('status').textContent = 'Não foi possível compartilhar. Use o botão Baixar JPG.';
+        }
       }
+      return;
     }
-    return;
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nomeArquivo('jpg');
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    $('status').textContent =
+      'Compartilhamento não disponível neste navegador. A ficha JPG foi baixada.';
   }
 
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = nomeArquivo('jpg');
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  $('status').textContent =
-    'Compartilhamento não disponível neste navegador. A ficha JPG foi baixada.';
-}
+  async function compartilhar() {
+    if (!confirmarGeracao()) return;
 
-$('download').addEventListener('click', () => download('png'));
-$('downloadJpg').addEventListener('click', () => download('jpg'));
-$('share').addEventListener('click', compartilhar);
-$('share').addEventListener('click', compartilhar);
+    cancelarConfirmacaoDownload();
+    draw();
+
+    const mime = 'image/jpeg';
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, mime, .94));
+
+    if (!blob) {
+      $('status').textContent = 'Não foi possível gerar a imagem para compartilhar.';
+      return;
+    }
+
+    const arquivo = new File([blob], nomeArquivo('jpg'), { type: mime });
+
+    if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+      try {
+        await navigator.share({
+          files: [arquivo],
+          title: 'Ficha de qualificação'
+        });
+        $('status').textContent = 'Ficha compartilhada.';
+      } catch (erro) {
+        if (erro.name !== 'AbortError') {
+          $('status').textContent = 'Não foi possível compartilhar. Use o botão Baixar JPG.';
+        }
+      }
+      return;
+    }
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nomeArquivo('jpg');
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    $('status').textContent =
+      'Compartilhamento não disponível neste navegador. A ficha JPG foi baixada.';
+  }
+
+  $('download').addEventListener('click', () => download('png'));
+  $('downloadJpg').addEventListener('click', () => download('jpg'));
+  $('share').addEventListener('click', compartilhar);
+  $('share').addEventListener('click', compartilhar);
 
   $('clear').addEventListener('click', () => {
     if (!confirmarLimpeza) {
@@ -420,18 +537,25 @@ $('share').addEventListener('click', compartilhar);
 
     confirmarLimpeza = false;
     cancelarConfirmacaoDownload();
+    apagarRascunho();
     $('clear').textContent = 'Limpar';
     fields.forEach(id => $(id).value = '');
+    preencherDataAtual();
     $('photo').value = '';
-    photo = null;
     if (photoUrl) {
       URL.revokeObjectURL(photoUrl);
       photoUrl = null;
+      fotoRascunho = null;
     }
     draw();
     $('status').textContent = 'Formulário limpo. Data atual preenchida.';
   });
 
   preencherDataAtual();
-  draw();
+
+if (restaurarRascunho()) {
+  $('status').textContent = 'Rascunho restaurado deste aparelho.';
+}
+
+draw();
 })();
