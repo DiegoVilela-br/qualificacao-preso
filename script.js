@@ -2,7 +2,16 @@
   const $ = id => document.getElementById(id);
   const canvas = $('canvas'), ctx = canvas.getContext('2d');
   let photo = null, photoUrl = null;
+  let confirmarLimpeza = false;
   const fields = ['name', 'rg', 'nickname', 'address', 'occurrence', 'article', 'dp', 'bopm', 'bopc', 'date'];
+
+  function preencherDataAtual() {
+    const hoje = new Date();
+    const ano = hoje.getFullYear();
+    const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+    const dia = String(hoje.getDate()).padStart(2, '0');
+    $('date').value = `${ano}-${mes}-${dia}`;
+  }
 
   function value(id) {
     const v = $(id).value.trim();
@@ -62,80 +71,80 @@
     ctx.fillStyle = '#111827';
     ctx.textAlign = 'left';
 
-    function field(label,val,labelX,valueX,lineEnd,y,fontSize=42,maxLines=1,underline=true,fullWidthContinuation=false){
+    function field(label, val, labelX, valueX, lineEnd, y, fontSize = 42, maxLines = 1, underline = true, fullWidthContinuation = false) {
 
-    ctx.font=`bold ${fontSize}px Arial`;
-    ctx.fillText(label,labelX,y);
+      ctx.font = `bold ${fontSize}px Arial`;
+      ctx.fillText(label, labelX, y);
 
-    ctx.font=`${fontSize}px Arial`;
+      ctx.font = `${fontSize}px Arial`;
 
-    let lines=[];
-    let current='';
-    let currentX=valueX;
-    let maxWidth=lineEnd-valueX-8;
+      let lines = [];
+      let current = '';
+      let currentX = valueX;
+      let maxWidth = lineEnd - valueX - 8;
 
-    const words=String(val).split(/\s+/);
+      const words = String(val).split(/\s+/);
 
-    for(const word of words){
+      for (const word of words) {
 
-        const test=current ? current+' '+word : word;
+        const test = current ? current + ' ' + word : word;
 
-        if(ctx.measureText(test).width>maxWidth && current){
+        if (ctx.measureText(test).width > maxWidth && current) {
 
-            lines.push({text:current,x:currentX});
+          lines.push({ text: current, x: currentX });
 
-            current=word;
+          current = word;
 
-            if(fullWidthContinuation){
-                currentX=labelX;
-                maxWidth=lineEnd-labelX-8;
-            }
+          if (fullWidthContinuation) {
+            currentX = labelX;
+            maxWidth = lineEnd - labelX - 8;
+          }
 
-        }else{
-            current=test;
+        } else {
+          current = test;
         }
-    }
+      }
 
-    if(current){
-        lines.push({text:current,x:currentX});
-    }
+      if (current) {
+        lines.push({ text: current, x: currentX });
+      }
 
-    if(lines.length>maxLines){
-        lines=lines.slice(0,maxLines);
+      if (lines.length > maxLines) {
+        lines = lines.slice(0, maxLines);
 
-        let last=lines[maxLines-1].text;
+        let last = lines[maxLines - 1].text;
 
-        while(ctx.measureText(last+'…').width>maxWidth && last.length){
-            last=last.slice(0,-1);
+        while (ctx.measureText(last + '…').width > maxWidth && last.length) {
+          last = last.slice(0, -1);
         }
 
-        lines[maxLines-1].text=last+'…';
-    }
+        lines[maxLines - 1].text = last + '…';
+      }
 
-    lines.forEach((line,i)=>{
-        ctx.fillText(line.text,line.x,y+i*(fontSize+5));
-    });
+      lines.forEach((line, i) => {
+        ctx.fillText(line.text, line.x, y + i * (fontSize + 5));
+      });
 
-    if(underline){
+      if (underline) {
         ctx.beginPath();
-        ctx.lineWidth=2.5;
+        ctx.lineWidth = 2.5;
 
-        const lineY=y+(lines.length-1)*(fontSize+5)+9;
-        const startX=fullWidthContinuation && lines.length>1 ? labelX : valueX;
+        const lineY = y + (lines.length - 1) * (fontSize + 5) + 9;
+        const startX = fullWidthContinuation && lines.length > 1 ? labelX : valueX;
 
-        ctx.moveTo(startX-4,lineY);
-        ctx.lineTo(lineEnd,lineY);
+        ctx.moveTo(startX - 4, lineY);
+        ctx.lineTo(lineEnd, lineY);
         ctx.stroke();
+      }
     }
-}
 
     field('NOME:', value('name'), left, 190, right, 970, 42);
     field('RG:', value('rg'), left, 105, 500, 1035, 40);
     field('VULGO:', value('nickname'), 520, 700, right, 1035, 40);
-    field('END.:',value('address'),left,180,right,1085,40,2,false,true);
+    field('END.:', value('address'), left, 180, right, 1085, 40, 2, false, true);
 
 
-    field('OCORRÊNCIA:',value('occurrence'),left,350,right,1180,40,2,true,true);
+    field('OCORRÊNCIA:', value('occurrence'), left, 350, right, 1180, 40, 2, true, true);
     field('ART.:', value('article'), left, 145, 500, 1280, 40);
     field('DP:', value('dp'), 520, 600, right, 1280, 40);
 
@@ -186,7 +195,21 @@
   $('downloadJpg').addEventListener('click', () => download('jpg'));
 
   $('clear').addEventListener('click', () => {
+    if (!confirmarLimpeza) {
+      confirmarLimpeza = true;
+      $('clear').textContent = 'Confirmar limpeza';
+      $('status').textContent = 'Toque novamente para apagar todos os dados e a fotografia.';
+      setTimeout(() => {
+        confirmarLimpeza = false;
+        $('clear').textContent = 'Limpar';
+      }, 4000);
+      return;
+    }
+
+    confirmarLimpeza = false;
+    $('clear').textContent = 'Limpar';
     fields.forEach(id => $(id).value = '');
+    preencherDataAtual();
     $('photo').value = '';
     photo = null;
     if (photoUrl) {
@@ -194,8 +217,9 @@
       photoUrl = null;
     }
     draw();
-    $('status').textContent = 'Formulário limpo.';
+    $('status').textContent = 'Formulário limpo. Data atual preenchida.';
   });
 
+  preencherDataAtual();
   draw();
 })();
