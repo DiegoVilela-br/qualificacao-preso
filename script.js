@@ -3,6 +3,20 @@
   const canvas = $('canvas'), ctx = canvas.getContext('2d');
   let photo = null, photoUrl = null;
   let confirmarLimpeza = false;
+  let confirmarDownload = false;
+  let temporizadorDownload = null;
+
+  function cancelarConfirmacaoDownload() {
+    confirmarDownload = false;
+
+    if (temporizadorDownload) {
+      clearTimeout(temporizadorDownload);
+      temporizadorDownload = null;
+    }
+
+    $('download').textContent = 'Gerar e baixar imagem PNG';
+    $('downloadJpg').textContent = 'Baixar JPG';
+  }
   const fields = ['name', 'rg', 'nickname', 'address', 'occurrence', 'article', 'dp', 'bopm', 'bopc', 'date'];
 
   function preencherDataAtual() {
@@ -14,63 +28,63 @@
   }
 
   function mascaraRG(valor) {
-  const digitos = String(valor || '')
-    .toUpperCase()
-    .replace(/[^0-9X]/g, '')
-    .slice(0, 9);
+    const digitos = String(valor || '')
+      .toUpperCase()
+      .replace(/[^0-9X]/g, '')
+      .slice(0, 9);
 
-  if (digitos.length <= 6) {
-    return digitos;
+    if (digitos.length <= 6) {
+      return digitos;
+    }
+
+    const corpo = digitos.slice(0, -1);
+    const verificador = digitos.slice(-1);
+    const corpoFormatado = corpo.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+    return `${corpoFormatado}-${verificador}`;
   }
 
-  const corpo = digitos.slice(0, -1);
-  const verificador = digitos.slice(-1);
-  const corpoFormatado = corpo.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  function pendenciasFicha() {
+    const pendencias = [];
 
-  return `${corpoFormatado}-${verificador}`;
-}
+    if (!photo) pendencias.push('Fotografia');
+    if (!$('name').value.trim()) pendencias.push('Nome completo');
 
-function pendenciasFicha() {
-  const pendencias = [];
+    const rgDigitos = $('rg').value.replace(/[^0-9X]/gi, '');
+    if (!rgDigitos) {
+      pendencias.push('RG');
+    } else if (rgDigitos.length < 7) {
+      pendencias.push('RG incompleto');
+    }
 
-  if (!photo) pendencias.push('Fotografia');
-  if (!$('name').value.trim()) pendencias.push('Nome completo');
+    if (!$('occurrence').value.trim()) pendencias.push('Ocorrência');
+    if (!$('article').value.trim()) pendencias.push('Artigo');
+    if (!$('dp').value.trim()) pendencias.push('DP');
+    if (!$('date').value) pendencias.push('Data');
 
-  const rgDigitos = $('rg').value.replace(/[^0-9X]/gi, '');
-  if (!rgDigitos) {
-    pendencias.push('RG');
-  } else if (rgDigitos.length < 7) {
-    pendencias.push('RG incompleto');
-  }
-
-  if (!$('occurrence').value.trim()) pendencias.push('Ocorrência');
-  if (!$('article').value.trim()) pendencias.push('Artigo');
-  if (!$('dp').value.trim()) pendencias.push('DP');
-  if (!$('date').value) pendencias.push('Data');
-
-  return pendencias;
-}
-
-function atualizarConferencia() {
-  const pendencias = pendenciasFicha();
-  const check = $('check');
-
-  if (!pendencias.length) {
-    check.className = 'check ok';
-    check.innerHTML = '<strong>Conferência:</strong> ficha completa.';
     return pendencias;
   }
 
-  check.className = 'check warn';
-  check.innerHTML =
-    '<strong>Conferência — falta preencher:</strong><ul>' +
-    pendencias.map(item => `<li>${item}</li>`).join('') +
-    '</ul>';
+  function atualizarConferencia() {
+    const pendencias = pendenciasFicha();
+    const check = $('check');
 
-  return pendencias;
-}
+    if (!pendencias.length) {
+      check.className = 'check ok';
+      check.innerHTML = '<strong>Conferência:</strong> ficha completa.';
+      return pendencias;
+    }
 
-function value(id) {
+    check.className = 'check warn';
+    check.innerHTML =
+      '<strong>Conferência — falta preencher:</strong><ul>' +
+      pendencias.map(item => `<li>${item}</li>`).join('') +
+      '</ul>';
+
+    return pendencias;
+  }
+
+  function value(id) {
     const v = $(id).value.trim();
     if (id === 'date' && v) {
       const [y, m, d] = v.split('-');
@@ -208,10 +222,11 @@ function value(id) {
     field('BOPM:', value('bopm'), left, 150, 330, 1350, 34);
     field('BOPC:', value('bopc'), 350, 475, 770, 1350, 34);
     field('DATA:', value('date'), 790, 900, right, 1350, 34);
-atualizarConferencia();
-}
+    atualizarConferencia();
+  }
 
-$('photo').addEventListener('change', e => {
+  $('photo').addEventListener('change', e => {
+    cancelarConfirmacaoDownload();
     const file = e.target.files[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
@@ -238,14 +253,33 @@ $('photo').addEventListener('change', e => {
   });
 
   fields.forEach(id => $(id).addEventListener('input', () => {
-  if (id === 'rg') {
-    $(id).value = mascaraRG($(id).value);
-  }
-  draw();
-}));
+    cancelarConfirmacaoDownload();
+
+    if (id === 'rg') {
+      $(id).value = mascaraRG($(id).value);
+    }
+
+    draw();
+  }));
 
   function download(type) {
+    const pendencias = atualizarConferencia();
+
+    if (pendencias.length && !confirmarDownload) {
+      confirmarDownload = true;
+      $('download').textContent = 'Baixar PNG mesmo assim';
+      $('downloadJpg').textContent = 'Baixar JPG mesmo assim';
+      $('status').textContent =
+        `Ficha incompleta: falta ${pendencias.join(', ')}. ` +
+        'Toque novamente em baixar para gerar mesmo assim.';
+
+      temporizadorDownload = setTimeout(cancelarConfirmacaoDownload, 10000);
+      return;
+    }
+
+    cancelarConfirmacaoDownload();
     draw();
+
     const mime = type === 'jpg' ? 'image/jpeg' : 'image/png';
     const a = document.createElement('a');
     a.href = canvas.toDataURL(mime, .94);
@@ -270,9 +304,9 @@ $('photo').addEventListener('change', e => {
     }
 
     confirmarLimpeza = false;
+    cancelarConfirmacaoDownload();
     $('clear').textContent = 'Limpar';
     fields.forEach(id => $(id).value = '');
-    preencherDataAtual();
     $('photo').value = '';
     photo = null;
     if (photoUrl) {
