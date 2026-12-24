@@ -103,6 +103,24 @@ input[type=file] {
     display: none
 }
 
+.photo-adjust {
+    margin-top: 6px
+}
+
+.photo-adjust label {
+    margin: 10px 0 2px
+}
+
+.photo-adjust input[type=range] {
+    padding: 0;
+    border: 0
+}
+
+.photo-adjust button {
+    width: 100%;
+    margin-top: 10px
+}
+
 
 .grid2 {
     display: grid;

@@ -38,6 +38,16 @@
 </div>
 <input class="hidden-file" id="photo" type="file" accept="image/*">
 <input class="hidden-file" id="cameraPhoto" type="file" accept="image/*" capture="environment">
+<div class="photo-adjust" id="photoAdjust" hidden>
+    <label for="photoZoom">Zoom da foto</label>
+    <input id="photoZoom" type="range" min="100" max="300" value="100">
+    <label for="photoX">Mover para os lados</label>
+    <input id="photoX" type="range" min="-100" max="100" value="0">
+    <label for="photoY">Mover para cima/baixo</label>
+    <input id="photoY" type="range" min="-100" max="100" value="0">
+    <button class="secondary" id="photoRotate" type="button">Girar foto</button>
+<button class="secondary" id="photoCenter" type="button">Centralizar foto</button>
+</div>
                 <label for="name">Nome completo</label><input id="name" maxlength="100" placeholder="Nome completo">
                 <div class="grid2">
                     <div><label for="rg">RG</label><input id="rg" maxlength="12" placeholder="00.000.000-0"

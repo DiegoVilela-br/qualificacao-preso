@@ -2,7 +2,7 @@
   const $ = id => document.getElementById(id);
   const canvas = $('canvas'), ctx = canvas.getContext('2d');
   let photo = null, photoUrl = null;
-let fotoRascunho = null;
+  let fotoAjuste = { zoom: 1, x: 0, y: 0, rot: 0 }
   let confirmarLimpeza = false;
   let confirmarDownload = false;
   let temporizadorDownload = null;
@@ -29,10 +29,11 @@ let fotoRascunho = null;
   fields.forEach(id => dados[id] = $(id).value);
 
   const registro = {
-    salvoEm: Date.now(),
-    dados,
-    foto: fotoRascunho
-  };
+  salvoEm: Date.now(),
+  dados,
+  foto: fotoRascunho,
+  ajuste: fotoAjuste
+};
 
   try {
     localStorage.setItem(CHAVE_RASCUNHO, JSON.stringify(registro));
@@ -99,6 +100,19 @@ function prepararFotoRascunho(img) {
     $(id).value = rascunho.dados[id];
   }
 });
+
+if (rascunho.ajuste && typeof rascunho.ajuste === 'object') {
+  fotoAjuste = {
+    zoom: Number(rascunho.ajuste.zoom) || 1,
+    x: Number(rascunho.ajuste.x) || 0,
+    y: Number(rascunho.ajuste.y) || 0,
+    rot: Number(rascunho.ajuste.rot) || 0
+  };
+  $('photoZoom').value = Math.round(fotoAjuste.zoom * 100);
+  $('photoX').value = fotoAjuste.x;
+  $('photoY').value = fotoAjuste.y;
+}
+
 
 if (typeof rascunho.foto === 'string' && rascunho.foto) {
   fotoRascunho = rascunho.foto;
@@ -218,11 +232,26 @@ return true;
     ctx.fillRect(0, 0, 1200, 1650);
 
     const photoArea = { x: 0, y: 0, w: 1200, h: 900 };
-    if (photo) {
-      const scale = Math.min(photoArea.w / photo.width, photoArea.h / photo.height);
-      const w = photo.width * scale, h = photo.height * scale;
-      ctx.drawImage(photo, photoArea.x + (photoArea.w - w) / 2, photoArea.y + (photoArea.h - h) / 2, w, h);
-    } else {
+$('photoAdjust').hidden = !photo;
+if (photo) {
+  const girada = fotoAjuste.rot % 180 !== 0;
+const larguraBase = girada ? photo.height : photo.width;
+const alturaBase = girada ? photo.width : photo.height;
+const scale = Math.max(photoArea.w / larguraBase, photoArea.h / alturaBase) * fotoAjuste.zoom;
+const w = photo.width * scale, h = photo.height * scale;
+const larguraFinal = girada ? h : w;
+const alturaFinal = girada ? w : h;
+const deslocX = fotoAjuste.x / 100 * Math.max(0, (larguraFinal - photoArea.w) / 2);
+const deslocY = fotoAjuste.y / 100 * Math.max(0, (alturaFinal - photoArea.h) / 2);
+ctx.save();
+ctx.beginPath();
+ctx.rect(photoArea.x, photoArea.y, photoArea.w, photoArea.h);
+ctx.clip();
+ctx.translate(photoArea.x + photoArea.w / 2 + deslocX, photoArea.y + photoArea.h / 2 + deslocY);
+ctx.rotate(fotoAjuste.rot * Math.PI / 180);
+ctx.drawImage(photo, -w / 2, -h / 2, w, h);
+ctx.restore();
+} else {
       ctx.fillStyle = '#f1f5f9';
       ctx.fillRect(photoArea.x, photoArea.y, photoArea.w, photoArea.h);
       ctx.fillStyle = '#64748b';
@@ -337,14 +366,22 @@ return true;
     photoUrl = URL.createObjectURL(file);
     img.onload = () => {
   photo = img;
-  fotoRascunho = prepararFotoRascunho(img);
+fotoAjuste = { zoom: 1, x: 0, y: 0, rot: 0 };
+$('photoZoom').value = 100;
+$('photoX').value = 0;
+$('photoY').value = 0;
+fotoRascunho = prepararFotoRascunho(img);
   salvarRascunho();
   draw();
   $('status').textContent = 'Fotografia carregada e salva no rascunho deste aparelho.';
 };
 img.onerror = () => {
   photo = null;
-  fotoRascunho = null;
+fotoRascunho = null;
+fotoAjuste = { zoom: 1, x: 0, y: 0, rot: 0 };
+$('photoZoom').value = 100;
+$('photoX').value = 0;
+$('photoY').value = 0;
   salvarRascunho();
   draw();
   $('status').textContent = 'Não foi possível abrir essa imagem. Tente outro arquivo JPG ou PNG.';
@@ -356,6 +393,38 @@ $('openCamera').addEventListener('click', () => $('cameraPhoto').click());
 $('openGallery').addEventListener('click', () => $('photo').click());
 $('photo').addEventListener('change', e => carregarFoto(e.target.files[0]));
 $('cameraPhoto').addEventListener('change', e => carregarFoto(e.target.files[0]));
+
+function aplicarAjusteFoto() {
+  fotoAjuste = {
+    zoom: Number($('photoZoom').value) / 100,
+    x: Number($('photoX').value),
+    y: Number($('photoY').value),
+    rot: fotoAjuste.rot
+  };
+  cancelarConfirmacaoDownload();
+  salvarRascunho();
+  draw();
+}
+
+['photoZoom', 'photoX', 'photoY'].forEach(id =>
+  $(id).addEventListener('input', aplicarAjusteFoto)
+);
+
+$('photoCenter').addEventListener('click', () => {
+  $('photoZoom').value = 100;
+  $('photoX').value = 0;
+  $('photoY').value = 0;
+  fotoAjuste.rot = 0;
+  aplicarAjusteFoto();
+});
+
+
+$('photoRotate').addEventListener('click', () => {
+  fotoAjuste.rot = (fotoAjuste.rot + 90) % 360;
+  cancelarConfirmacaoDownload();
+  salvarRascunho();
+  draw();
+});
 
   fields.forEach(id => $(id).addEventListener('input', () => {
     cancelarConfirmacaoDownload();
