@@ -21,7 +21,6 @@
   }
 </script>
 </head>
-</head>
 
 <body>
     <div class="wrap">
@@ -32,8 +31,13 @@
         <div class="layout">
             <section class="panel">
                 <h2>1. Preencha os dados</h2>
-                <label for="photo">Fotografia</label>
-                <input id="photo" type="file" accept="image/*">
+                <span class="field-label">Fotografia</span>
+<div class="photo-actions">
+    <button class="secondary" id="openCamera" type="button">Tirar foto</button>
+    <button class="secondary" id="openGallery" type="button">Escolher da galeria</button>
+</div>
+<input class="hidden-file" id="photo" type="file" accept="image/*">
+<input class="hidden-file" id="cameraPhoto" type="file" accept="image/*" capture="environment">
                 <label for="name">Nome completo</label><input id="name" maxlength="100" placeholder="Nome completo">
                 <div class="grid2">
                     <div><label for="rg">RG</label><input id="rg" maxlength="12" placeholder="00.000.000-0"

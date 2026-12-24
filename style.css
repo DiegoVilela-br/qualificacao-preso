@@ -83,6 +83,27 @@ input[type=file] {
     font-size: 14px
 }
 
+.field-label {
+    display: block;
+    font-weight: 700;
+    font-size: 13px;
+    margin: 13px 0 6px
+}
+
+.photo-actions {
+    display: flex;
+    gap: 10px
+}
+
+.photo-actions button {
+    flex: 1
+}
+
+.hidden-file {
+    display: none
+}
+
+
 .grid2 {
     display: grid;
     grid-template-columns: 1fr 1fr;

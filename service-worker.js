@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'qualificacao-preso-v3';
+﻿const CACHE_NAME = 'qualificacao-preso-v4';
 
 const FILES_TO_CACHE = [
     './',

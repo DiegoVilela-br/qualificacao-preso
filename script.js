@@ -322,9 +322,8 @@ return true;
     atualizarConferencia();
   }
 
-  $('photo').addEventListener('change', e => {
-    cancelarConfirmacaoDownload();
-    const file = e.target.files[0];
+  function carregarFoto(file) {
+  cancelarConfirmacaoDownload();
     if (!file) return;
     if (!file.type.startsWith('image/')) {
       $('status').textContent = 'Selecione um arquivo de imagem válido.';
@@ -351,7 +350,12 @@ img.onerror = () => {
   $('status').textContent = 'Não foi possível abrir essa imagem. Tente outro arquivo JPG ou PNG.';
 };
     img.src = photoUrl;
-  });
+}
+
+$('openCamera').addEventListener('click', () => $('cameraPhoto').click());
+$('openGallery').addEventListener('click', () => $('photo').click());
+$('photo').addEventListener('change', e => carregarFoto(e.target.files[0]));
+$('cameraPhoto').addEventListener('change', e => carregarFoto(e.target.files[0]));
 
   fields.forEach(id => $(id).addEventListener('input', () => {
     cancelarConfirmacaoDownload();
@@ -521,7 +525,6 @@ img.onerror = () => {
   $('download').addEventListener('click', () => download('png'));
   $('downloadJpg').addEventListener('click', () => download('jpg'));
   $('share').addEventListener('click', compartilhar);
-  $('share').addEventListener('click', compartilhar);
 
   $('clear').addEventListener('click', () => {
     if (!confirmarLimpeza) {
@@ -542,11 +545,13 @@ img.onerror = () => {
     fields.forEach(id => $(id).value = '');
     preencherDataAtual();
     $('photo').value = '';
-    if (photoUrl) {
-      URL.revokeObjectURL(photoUrl);
-      photoUrl = null;
-      fotoRascunho = null;
-    }
+$('cameraPhoto').value = '';
+photo = null;
+fotoRascunho = null;
+if (photoUrl) {
+  URL.revokeObjectURL(photoUrl);
+  photoUrl = null;
+}
     draw();
     $('status').textContent = 'Formulário limpo. Data atual preenchida.';
   });
