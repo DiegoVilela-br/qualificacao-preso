@@ -13,6 +13,23 @@
     $('date').value = `${ano}-${mes}-${dia}`;
   }
 
+  function mascaraRG(valor) {
+  const digitos = String(valor || '')
+    .toUpperCase()
+    .replace(/[^0-9X]/g, '')
+    .slice(0, 9);
+
+  if (digitos.length <= 6) {
+    return digitos;
+  }
+
+  const corpo = digitos.slice(0, -1);
+  const verificador = digitos.slice(-1);
+  const corpoFormatado = corpo.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+  return `${corpoFormatado}-${verificador}`;
+}
+
   function value(id) {
     const v = $(id).value.trim();
     if (id === 'date' && v) {
@@ -179,7 +196,12 @@
     img.src = photoUrl;
   });
 
-  fields.forEach(id => $(id).addEventListener('input', draw));
+  fields.forEach(id => $(id).addEventListener('input', () => {
+  if (id === 'rg') {
+    $(id).value = mascaraRG($(id).value);
+  }
+  draw();
+}));
 
   function download(type) {
     draw();
