@@ -16,6 +16,7 @@
 
     $('download').textContent = 'Gerar e baixar imagem PNG';
     $('downloadJpg').textContent = 'Baixar JPG';
+    $('share').textContent = 'Compartilhar ficha';
   }
   const fields = ['name', 'rg', 'nickname', 'address', 'occurrence', 'article', 'dp', 'bopm', 'bopc', 'date'];
 
@@ -262,20 +263,50 @@
     draw();
   }));
 
-  function download(type) {
+  function slugArquivo(texto) {
+    return String(texto || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 40)
+      .replace(/-+$/g, '');
+  }
+
+  function nomeArquivo(type) {
+    const nome = slugArquivo($('name').value) || 'sem-nome';
+    const rg = $('rg').value.replace(/[^0-9X]/gi, '').toUpperCase();
+    const data = $('date').value || 'sem-data';
+    const partes = ['qualificacao', nome];
+
+    if (rg) partes.push(rg);
+    partes.push(data);
+
+    return `${partes.join('-')}.${type}`;
+  }
+
+  function confirmarGeracao() {
     const pendencias = atualizarConferencia();
 
-    if (pendencias.length && !confirmarDownload) {
-      confirmarDownload = true;
-      $('download').textContent = 'Baixar PNG mesmo assim';
-      $('downloadJpg').textContent = 'Baixar JPG mesmo assim';
-      $('status').textContent =
-        `Ficha incompleta: falta ${pendencias.join(', ')}. ` +
-        'Toque novamente em baixar para gerar mesmo assim.';
-
-      temporizadorDownload = setTimeout(cancelarConfirmacaoDownload, 10000);
-      return;
+    if (!pendencias.length || confirmarDownload) {
+      return true;
     }
+
+    confirmarDownload = true;
+    $('download').textContent = 'Baixar PNG mesmo assim';
+    $('downloadJpg').textContent = 'Baixar JPG mesmo assim';
+    $('share').textContent = 'Compartilhar mesmo assim';
+    $('status').textContent =
+      `Ficha incompleta: falta ${pendencias.join(', ')}. ` +
+      'Toque novamente para gerar mesmo assim.';
+
+    temporizadorDownload = setTimeout(cancelarConfirmacaoDownload, 10000);
+    return false;
+  }
+
+  function download(type) {
+    if (!confirmarGeracao()) return;
 
     cancelarConfirmacaoDownload();
     draw();
@@ -283,13 +314,97 @@
     const mime = type === 'jpg' ? 'image/jpeg' : 'image/png';
     const a = document.createElement('a');
     a.href = canvas.toDataURL(mime, .94);
-    a.download = `ficha-identificacao.${type}`;
+    a.download = nomeArquivo(type);
     a.click();
     $('status').textContent = `Imagem ${type.toUpperCase()} gerada.`;
   }
 
-  $('download').addEventListener('click', () => download('png'));
-  $('downloadJpg').addEventListener('click', () => download('jpg'));
+  async function compartilhar() {
+  if (!confirmarGeracao()) return;
+
+  cancelarConfirmacaoDownload();
+  draw();
+
+  const mime = 'image/jpeg';
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, mime, .94));
+
+  if (!blob) {
+    $('status').textContent = 'Não foi possível gerar a imagem para compartilhar.';
+    return;
+  }
+
+  const arquivo = new File([blob], nomeArquivo('jpg'), { type: mime });
+
+  if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+    try {
+      await navigator.share({
+        files: [arquivo],
+        title: 'Ficha de qualificação'
+      });
+      $('status').textContent = 'Ficha compartilhada.';
+    } catch (erro) {
+      if (erro.name !== 'AbortError') {
+        $('status').textContent = 'Não foi possível compartilhar. Use o botão Baixar JPG.';
+      }
+    }
+    return;
+  }
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nomeArquivo('jpg');
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  $('status').textContent =
+    'Compartilhamento não disponível neste navegador. A ficha JPG foi baixada.';
+}
+
+async function compartilhar() {
+  if (!confirmarGeracao()) return;
+
+  cancelarConfirmacaoDownload();
+  draw();
+
+  const mime = 'image/jpeg';
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, mime, .94));
+
+  if (!blob) {
+    $('status').textContent = 'Não foi possível gerar a imagem para compartilhar.';
+    return;
+  }
+
+  const arquivo = new File([blob], nomeArquivo('jpg'), { type: mime });
+
+  if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+    try {
+      await navigator.share({
+        files: [arquivo],
+        title: 'Ficha de qualificação'
+      });
+      $('status').textContent = 'Ficha compartilhada.';
+    } catch (erro) {
+      if (erro.name !== 'AbortError') {
+        $('status').textContent = 'Não foi possível compartilhar. Use o botão Baixar JPG.';
+      }
+    }
+    return;
+  }
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nomeArquivo('jpg');
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  $('status').textContent =
+    'Compartilhamento não disponível neste navegador. A ficha JPG foi baixada.';
+}
+
+$('download').addEventListener('click', () => download('png'));
+$('downloadJpg').addEventListener('click', () => download('jpg'));
+$('share').addEventListener('click', compartilhar);
+$('share').addEventListener('click', compartilhar);
 
   $('clear').addEventListener('click', () => {
     if (!confirmarLimpeza) {
