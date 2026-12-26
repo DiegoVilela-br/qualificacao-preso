@@ -7,19 +7,19 @@
     <meta name="theme-color" content="#172554">
     <title>Qualificação de Preso</title>
     <link rel="stylesheet" href="style.css">
-<link rel="manifest" href="manifest.json">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Qualificação">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
-<script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./service-worker.js');
-    });
-  }
-</script>
+    <link rel="manifest" href="manifest.json">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Qualificação">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./service-worker.js');
+            });
+        }
+    </script>
 </head>
 
 <body>
@@ -32,22 +32,13 @@
             <section class="panel">
                 <h2>1. Preencha os dados</h2>
                 <span class="field-label">Fotografia</span>
-<div class="photo-actions">
-    <button class="secondary" id="openCamera" type="button">Tirar foto</button>
-    <button class="secondary" id="openGallery" type="button">Escolher da galeria</button>
-</div>
-<input class="hidden-file" id="photo" type="file" accept="image/*">
-<input class="hidden-file" id="cameraPhoto" type="file" accept="image/*" capture="environment">
-<div class="photo-adjust" id="photoAdjust" hidden>
-    <label for="photoZoom">Zoom da foto</label>
-    <input id="photoZoom" type="range" min="100" max="300" value="100">
-    <label for="photoX">Mover para os lados</label>
-    <input id="photoX" type="range" min="-100" max="100" value="0">
-    <label for="photoY">Mover para cima/baixo</label>
-    <input id="photoY" type="range" min="-100" max="100" value="0">
-    <button class="secondary" id="photoRotate" type="button">Girar foto</button>
-<button class="secondary" id="photoCenter" type="button">Centralizar foto</button>
-</div>
+                <div class="photo-actions">
+                    <button class="secondary" id="openCamera" type="button">Tirar foto</button>
+                    <button class="secondary" id="openGallery" type="button">Escolher da galeria</button>
+                </div>
+                <input class="hidden-file" id="photo" type="file" accept="image/*">
+                <input class="hidden-file" id="cameraPhoto" type="file" accept="image/*" capture="environment">
+
                 <label for="name">Nome completo</label><input id="name" maxlength="100" placeholder="Nome completo">
                 <div class="grid2">
                     <div><label for="rg">RG</label><input id="rg" maxlength="12" placeholder="00.000.000-0"
@@ -68,11 +59,11 @@
                 </div>
                 <label for="date">Data</label><input id="date" type="date">
                 <div class="check warn" id="check" aria-live="polite"></div>
-<label class="draft-option">
-    <input id="autoDeleteDraft" type="checkbox" checked>
-    Apagar rascunho automaticamente após 24 horas
-</label>
-<button class="primary" id="download">Gerar e baixar imagem PNG</button>
+                <label class="draft-option">
+                    <input id="autoDeleteDraft" type="checkbox" checked>
+                    Apagar rascunho automaticamente após 24 horas
+                </label>
+                <button class="primary" id="download">Gerar e baixar imagem PNG</button>
                 <p class="note">A fotografia é inserida na ficha sem alteração ou remoção do fundo. A imagem é
                     processada no próprio navegador. Utilize somente dados que você esteja autorizado a tratar.</p>
             </section>
@@ -82,6 +73,19 @@
                 </div>
                 <div class="preview-box"><canvas id="canvas" width="1200" height="1410"
                         aria-label="Prévia da ficha gerada"></canvas></div>
+                <div class="photo-adjust" id="photoAdjust" hidden>
+                    <span class="field-label">Ajustar foto</span>
+                    <label for="photoZoom">Zoom da foto</label>
+                    <input id="photoZoom" type="range" min="100" max="300" value="100">
+                    <label for="photoX">Mover para os lados</label>
+                    <input id="photoX" type="range" min="-100" max="100" value="0">
+                    <label for="photoY">Mover para cima/baixo</label>
+                    <input id="photoY" type="range" min="-100" max="100" value="0">
+                    <div class="adjust-buttons">
+                        <button class="secondary" id="photoRotate" type="button">Girar foto</button>
+                        <button class="secondary" id="photoCenter" type="button">Centralizar foto</button>
+                    </div>
+                </div>
                 <div class="status" id="status" aria-live="polite">A prévia é atualizada conforme você preenche os
                     campos.</div>
                 <div class="actions">

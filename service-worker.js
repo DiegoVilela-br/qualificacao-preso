@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'qualificacao-preso-v5';
+﻿const CACHE_NAME = 'qualificacao-preso-v6';
 
 const FILES_TO_CACHE = [
     './',
@@ -36,13 +36,19 @@ self.addEventListener('activate', event => {
     self.clients.claim();
 });
 
-// Busca dos arquivos no cache
+// Busca primeiro na rede (versão nova) e usa o cache só offline
 self.addEventListener('fetch', event => {
     if (event.request.method !== 'GET') return;
 
     event.respondWith(
-        caches.match(event.request).then(cached => {
-            return cached || fetch(event.request);
-        })
+        fetch(event.request)
+            .then(response => {
+                const copia = response.clone();
+                caches.open(CACHE_NAME).then(cache => {
+                    cache.put(event.request, copia);
+                });
+                return response;
+            })
+            .catch(() => caches.match(event.request))
     );
 });
