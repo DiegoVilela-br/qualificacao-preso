@@ -268,87 +268,89 @@ ctx.restore();
     ctx.fillStyle = '#111827';
     ctx.textAlign = 'left';
 
-    function field(label, val, labelX, valueX, lineEnd, y, fontSize = 42, maxLines = 1, underline = true, fullWidthContinuation = false) {
+    function linhasDoCampo(val, labelX, valueX, lineEnd, fontSize, maxLines) {
+  ctx.font = `${fontSize}px Arial`;
 
-      ctx.font = `bold ${fontSize}px Arial`;
-      ctx.fillText(label, labelX, y);
+  const lines = [];
+  let current = '';
+  let currentX = valueX;
+  let maxWidth = lineEnd - valueX - 8;
 
-      ctx.font = `${fontSize}px Arial`;
+  for (const word of String(val).split(/\s+/)) {
+    const test = current ? current + ' ' + word : word;
 
-      let lines = [];
-      let current = '';
-      let currentX = valueX;
-      let maxWidth = lineEnd - valueX - 8;
+    if (ctx.measureText(test).width > maxWidth && current) {
+      lines.push({ text: current, x: currentX });
+      current = word;
+      currentX = labelX;
+      maxWidth = lineEnd - labelX - 8;
+    } else {
+      current = test;
+    }
+  }
 
-      const words = String(val).split(/\s+/);
+  if (current) lines.push({ text: current, x: currentX });
 
-      for (const word of words) {
+  if (lines.length > maxLines) {
+    const cortadas = lines.slice(0, maxLines);
+    let last = cortadas[maxLines - 1].text;
+    const larguraUltima = lineEnd - cortadas[maxLines - 1].x - 8;
 
-        const test = current ? current + ' ' + word : word;
-
-        if (ctx.measureText(test).width > maxWidth && current) {
-
-          lines.push({ text: current, x: currentX });
-
-          current = word;
-
-          if (fullWidthContinuation) {
-            currentX = labelX;
-            maxWidth = lineEnd - labelX - 8;
-          }
-
-        } else {
-          current = test;
-        }
-      }
-
-      if (current) {
-        lines.push({ text: current, x: currentX });
-      }
-
-      if (lines.length > maxLines) {
-        lines = lines.slice(0, maxLines);
-
-        let last = lines[maxLines - 1].text;
-
-        while (ctx.measureText(last + '…').width > maxWidth && last.length) {
-          last = last.slice(0, -1);
-        }
-
-        lines[maxLines - 1].text = last + '…';
-      }
-
-      lines.forEach((line, i) => {
-        ctx.fillText(line.text, line.x, y + i * (fontSize + 5));
-      });
-
-      if (underline) {
-        ctx.beginPath();
-        ctx.lineWidth = 2.5;
-
-        const lineY = y + (lines.length - 1) * (fontSize + 5) + 9;
-        const startX = fullWidthContinuation && lines.length > 1 ? labelX : valueX;
-
-        ctx.moveTo(startX - 4, lineY);
-        ctx.lineTo(lineEnd, lineY);
-        ctx.stroke();
-      }
+    while (ctx.measureText(last + '…').width > larguraUltima && last.length) {
+      last = last.slice(0, -1);
     }
 
-    field('NOME:', value('name'), left, 190, right, 970, 42);
-    field('RG:', value('rg'), left, 105, 500, 1035, 40);
-    field('VULGO:', value('nickname'), 520, 700, right, 1035, 40);
-    field('END.:', value('address'), left, 180, right, 1085, 40, 2, false, true);
+    cortadas[maxLines - 1].text = last + '…';
+    return cortadas;
+  }
 
+  return lines;
+}
 
-    field('OCORRÊNCIA:', value('occurrence'), left, 350, right, 1180, 40, 2, true, true);
-    field('ART.:', value('article'), left, 145, 500, 1280, 40);
-    field('DP:', value('dp'), 520, 600, right, 1280, 40);
+function field(label, val, labelX, valueX, lineEnd, y, fontSize = 42, maxLines = 1) {
+  ctx.font = `bold ${fontSize}px Arial`;
+  ctx.fillText(label, labelX, y);
 
-    field('BOPM:', value('bopm'), left, 150, 330, 1350, 34);
-    field('BOPC:', value('bopc'), 350, 475, 770, 1350, 34);
-    field('DATA:', value('date'), 790, 900, right, 1350, 34);
-    atualizarConferencia();
+  const lines = linhasDoCampo(val, labelX, valueX, lineEnd, fontSize, maxLines);
+
+  ctx.font = `${fontSize}px Arial`;
+  lines.forEach((line, i) => {
+    ctx.fillText(line.text, line.x, y + i * espacamento);
+  });
+
+  ctx.beginPath();
+  ctx.lineWidth = 2.5;
+
+  const lineY = y + (lines.length - 1) * espacamento + 9;
+  const startX = lines.length > 1 ? labelX : valueX;
+
+  ctx.moveTo(startX - 4, lineY);
+  ctx.lineTo(lineEnd, lineY);
+  ctx.stroke();
+
+  return lines.length;
+}
+
+const linhasEnd = linhasDoCampo(value('address'), left, 180, right, 40, 2).length;
+const linhasOcorrencia = linhasDoCampo(value('occurrence'), left, 350, right, 40, 2).length;
+const espacamento = (1350 - 970) / (5 + (linhasEnd - 1) + (linhasOcorrencia - 1));
+
+let y = 970;
+field('NOME:', value('name'), left, 190, right, y, 42);
+y += espacamento;
+field('RG:', value('rg'), left, 105, 500, y, 40);
+field('VULGO:', value('nickname'), 520, 700, right, y, 40);
+y += espacamento;
+field('END.:', value('address'), left, 180, right, y, 40, 2);
+y += espacamento * linhasEnd;
+field('OCORRÊNCIA:', value('occurrence'), left, 350, right, y, 40, 2);
+y += espacamento * linhasOcorrencia;
+field('ART.:', value('article'), left, 145, 500, y, 40);
+field('DP:', value('dp'), 520, 600, right, y, 40);
+y += espacamento;
+field('BOPM:', value('bopm'), left, 150, 330, y, 34);
+field('BOPC:', value('bopc'), 350, 475, 770, y, 34);
+field('DATA:', value('date'), 790, 900, right, y, 34);
   }
 
   function carregarFoto(file) {
