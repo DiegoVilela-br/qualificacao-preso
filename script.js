@@ -20,29 +20,179 @@
     $('share').textContent = 'Compartilhar ficha';
   }
   const fields = ['name', 'rg', 'nickname', 'address', 'occurrence', 'article', 'dp', 'bopm', 'bopc', 'date'];
+  const camposCompartilhados = ['occurrence', 'article', 'dp', 'bopm', 'bopc', 'date'];
+let fotoRascunho = null;
+let fichas = [{ dados: {}, foto: null, ajuste: { zoom: 1, x: 0, y: 0, rot: 0 }, fotoImg: null }];
+let fichaAtual = 0;
+let confirmarExclusao = false;
+
+function capturarFicha() {
+  const dados = {};
+  fields.forEach(id => dados[id] = $(id).value);
+  return {
+    dados,
+    foto: fotoRascunho,
+    ajuste: { ...fotoAjuste },
+    fotoImg: photo
+  };
+}
+
+function renderizarAbas() {
+  const bar = $('fichasBar');
+  bar.innerHTML = '';
+
+  fichas.forEach((ficha, i) => {
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'ficha-aba' + (i === fichaAtual ? ' ativa' : '');
+
+    const nome = i === fichaAtual
+      ? $('name').value.trim()
+      : (ficha.dados.name || '').trim();
+    const primeiroNome = nome.split(/\s+/)[0].toUpperCase().slice(0, 12);
+
+    botao.textContent = primeiroNome
+      ? `Preso ${i + 1} · ${primeiroNome}`
+      : `Preso ${i + 1}`;
+
+    botao.addEventListener('click', () => trocarFicha(i));
+    bar.appendChild(botao);
+  });
+}
+
+function aplicarFicha(i) {
+  fichaAtual = i;
+  confirmarExclusao = false;
+  $('excluirFicha').textContent = 'Excluir esta ficha';
+  cancelarConfirmacaoDownload();
+
+  const ficha = fichas[i];
+  fields.forEach(id => $(id).value = ficha.dados[id] || '');
+  if (!$('date').value) preencherDataAtual();
+
+  fotoRascunho = ficha.foto;
+  fotoAjuste = { ...ficha.ajuste };
+  $('photoZoom').value = Math.round(fotoAjuste.zoom * 100);
+  $('photoX').value = fotoAjuste.x;
+  $('photoY').value = fotoAjuste.y;
+  $('photo').value = '';
+  $('cameraPhoto').value = '';
+
+  if (ficha.fotoImg) {
+    photo = ficha.fotoImg;
+    renderizarAbas();
+    draw();
+  } else if (ficha.foto) {
+    photo = null;
+    renderizarAbas();
+    draw();
+    const img = new Image();
+    img.onload = () => {
+      ficha.fotoImg = img;
+      if (fichaAtual === i) {
+        photo = img;
+        draw();
+      }
+    };
+    img.src = ficha.foto;
+  } else {
+    photo = null;
+    renderizarAbas();
+    draw();
+  }
+
+  salvarRascunho();
+}
+
+function trocarFicha(i) {
+  if (i === fichaAtual) return;
+  fichas[fichaAtual] = capturarFicha();
+  aplicarFicha(i);
+  $('status').textContent = `Ficha do Preso ${i + 1} aberta.`;
+}
+
+$('novaFicha').addEventListener('click', () => {
+  fichas[fichaAtual] = capturarFicha();
+
+  const dados = {};
+  camposCompartilhados.forEach(id => dados[id] = $(id).value);
+
+  fichas.push({
+    dados,
+    foto: null,
+    ajuste: { zoom: 1, x: 0, y: 0, rot: 0 },
+    fotoImg: null
+  });
+
+  aplicarFicha(fichas.length - 1);
+  $('status').textContent =
+    `Ficha do Preso ${fichas.length} criada com os dados da ocorrência copiados.`;
+});
+
+$('aplicarTodas').addEventListener('click', () => {
+  fichas[fichaAtual] = capturarFicha();
+
+  fichas.forEach(ficha => {
+    camposCompartilhados.forEach(id => ficha.dados[id] = $(id).value);
+  });
+
+  salvarRascunho();
+  $('status').textContent =
+    'Dados da ocorrência desta ficha aplicados a todas as fichas.';
+});
+
+$('excluirFicha').addEventListener('click', () => {
+  if (fichas.length === 1) {
+    $('status').textContent = 'Só há uma ficha. Use Limpar para apagar tudo.';
+    return;
+  }
+
+  if (!confirmarExclusao) {
+    confirmarExclusao = true;
+    $('excluirFicha').textContent = 'Confirmar exclusão';
+    $('status').textContent =
+      `Toque novamente para excluir a ficha do Preso ${fichaAtual + 1}.`;
+    setTimeout(() => {
+      confirmarExclusao = false;
+      $('excluirFicha').textContent = 'Excluir esta ficha';
+    }, 4000);
+    return;
+  }
+
+  fichas.splice(fichaAtual, 1);
+  aplicarFicha(Math.min(fichaAtual, fichas.length - 1));
+  $('status').textContent = 'Ficha excluída.';
+});
   const CHAVE_RASCUNHO = 'qualificacao_rascunho_v1';
   const CHAVE_APAGAR_RASCUNHO = 'qualificacao_apagar_rascunho';
   const PRAZO_RASCUNHO = 24 * 60 * 60 * 1000;
 
   function salvarRascunho() {
-  const dados = {};
-  fields.forEach(id => dados[id] = $(id).value);
+  fichas[fichaAtual] = capturarFicha();
 
   const registro = {
-  salvoEm: Date.now(),
-  dados,
-  foto: fotoRascunho,
-  ajuste: fotoAjuste
-};
+    salvoEm: Date.now(),
+    fichas: fichas.map(ficha => ({
+      dados: ficha.dados,
+      foto: ficha.foto,
+      ajuste: ficha.ajuste
+    })),
+    atual: fichaAtual,
+    dados: fichas[fichaAtual].dados,
+    foto: fotoRascunho,
+    ajuste: fotoAjuste
+  };
 
   try {
     localStorage.setItem(CHAVE_RASCUNHO, JSON.stringify(registro));
   } catch (erro) {
     try {
-      localStorage.setItem(
-        CHAVE_RASCUNHO,
-        JSON.stringify({ ...registro, foto: null })
-      );
+      const semFotos = {
+        ...registro,
+        foto: null,
+        fichas: registro.fichas.map(ficha => ({ ...ficha, foto: null }))
+      };
+      localStorage.setItem(CHAVE_RASCUNHO, JSON.stringify(semFotos));
     } catch (erro2) {
       // Se o navegador bloquear o armazenamento, a ficha continua funcionando.
     }
@@ -94,6 +244,23 @@ function prepararFotoRascunho(img) {
         apagarRascunho();
         return false;
       }
+
+      if (Array.isArray(rascunho.fichas) && rascunho.fichas.length) {
+  fichas = rascunho.fichas.map(ficha => ({
+    dados: ficha.dados || {},
+    foto: ficha.foto || null,
+    ajuste: ficha.ajuste || { zoom: 1, x: 0, y: 0, rot: 0 },
+    fotoImg: null
+  }));
+
+  const atual = Math.min(
+    Math.max(Number(rascunho.atual) || 0, 0),
+    fichas.length - 1
+  );
+
+  aplicarFicha(atual);
+  return true;
+}
 
       fields.forEach(id => {
   if (rascunho.dados && typeof rascunho.dados[id] === 'string') {
@@ -368,6 +535,7 @@ field('DATA:', value('date'), 790, 900, right, y, 34);
     photoUrl = URL.createObjectURL(file);
     img.onload = () => {
   photo = img;
+  fichas[fichaAtual].fotoImg = img;
 fotoAjuste = { zoom: 1, x: 0, y: 0, rot: 0 };
 $('photoZoom').value = 100;
 $('photoX').value = 0;
@@ -434,6 +602,7 @@ $('photoRotate').addEventListener('click', () => {
     if (id === 'rg') {
       $(id).value = mascaraRG($(id).value);
     }
+    renderizarAbas();
 
     salvarRascunho();
     draw();
@@ -624,14 +793,24 @@ if (photoUrl) {
   photoUrl = null;
 }
     draw();
+    fichas = [capturarFicha()];
+fichaAtual = 0;
+renderizarAbas();
     $('status').textContent = 'Formulário limpo. Data atual preenchida.';
   });
+
+  atualizarConferencia();
 
   preencherDataAtual();
 
 if (restaurarRascunho()) {
   $('status').textContent = 'Rascunho restaurado deste aparelho.';
 }
+
+if (fichas.length === 1 && fichaAtual === 0) {
+  fichas[0] = capturarFicha();
+}
+renderizarAbas();
 
 draw();
 })();

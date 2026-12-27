@@ -95,6 +95,36 @@ input[type=file] {
     gap: 10px
 }
 
+.fichas-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px
+}
+
+.ficha-aba {
+    background: #e2e8f0;
+    color: #172033
+}
+
+.ficha-aba.ativa {
+    background: #172554;
+    color: #fff
+}
+
+.fichas-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px
+}
+
+.fichas-actions button {
+    flex: 1;
+    font-size: 14px;
+    padding: 10px 6px
+}
+
 .photo-actions button {
     flex: 1
 }
