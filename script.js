@@ -297,6 +297,32 @@
     }
   }
 
+  const CHAVE_TEMA = 'qualificacao_tema';
+
+function aplicarTema(noturno) {
+  document.body.classList.toggle('dark', noturno);
+  $('temaBtn').textContent = noturno ? 'Modo claro' : 'Modo noturno';
+}
+
+let temaSalvo = null;
+try {
+  temaSalvo = localStorage.getItem(CHAVE_TEMA);
+} catch (erro) {}
+
+aplicarTema(
+  temaSalvo
+    ? temaSalvo === 'noturno'
+    : window.matchMedia('(prefers-color-scheme: dark)').matches
+);
+
+$('temaBtn').addEventListener('click', () => {
+  const noturno = !document.body.classList.contains('dark');
+  aplicarTema(noturno);
+  try {
+    localStorage.setItem(CHAVE_TEMA, noturno ? 'noturno' : 'claro');
+  } catch (erro) {}
+});
+
   function preencherDataAtual() {
     const hoje = new Date();
     const ano = hoje.getFullYear();
