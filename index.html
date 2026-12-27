@@ -57,7 +57,15 @@
                 <label for="occurrence">Ocorrência</label><textarea id="occurrence" rows="2" maxlength="220"
                     placeholder="Descrição resumida da ocorrência"></textarea>
                 <div class="grid2">
-                    <div><label for="article">Art.</label><input id="article" maxlength="50" placeholder="Artigo"></div>
+                    <div>
+                        <label for="article">Art.</label>
+                        <div class="campo-com-lista">
+                            <input id="article" maxlength="50" placeholder="Artigo">
+                            <button class="secondary lista-btn" id="artigoListaBtn" type="button"
+                                aria-label="Artigos já usados">▾</button>
+                        </div>
+                        <div class="lista-sugestoes" id="artigoLista" hidden></div>
+                    </div>
                     <div>
                         <label for="dp">DP</label>
                         <div class="campo-com-lista">

@@ -475,12 +475,21 @@
     }
 
     function field(label, val, labelX, valueX, lineEnd, y, fontSize = 42, maxLines = 1) {
-      ctx.font = `bold ${fontSize}px Arial`;
-      ctx.fillText(label, labelX, y);
+  ctx.font = `bold ${fontSize}px Arial`;
+  ctx.fillText(label, labelX, y);
 
-      const lines = linhasDoCampo(val, labelX, valueX, lineEnd, fontSize, maxLines);
+  let tamanho = fontSize;
+  if (maxLines === 1) {
+    ctx.font = `${tamanho}px Arial`;
+    while (tamanho > 24 && ctx.measureText(val).width > lineEnd - valueX - 8) {
+      tamanho -= 2;
+      ctx.font = `${tamanho}px Arial`;
+    }
+  }
 
-      ctx.font = `${fontSize}px Arial`;
+  const lines = linhasDoCampo(val, labelX, valueX, lineEnd, tamanho, maxLines);
+
+  ctx.font = `${tamanho}px Arial`;
       lines.forEach((line, i) => {
         ctx.fillText(line.text, line.x, y + i * espacamento);
       });
@@ -727,6 +736,116 @@
     .forEach(valor => item(valor, false));
 }
 
+const CHAVE_ARTIGOS = 'qualificacao_artigos_usados';
+const ARTIGOS_COMUNS = [
+  'ART. 33 DA LEI 11.343/06',
+  'ART. 35 DA LEI 11.343/06',
+  'ART. 28 DA LEI 11.343/06',
+  'ART. 14 DA LEI 10.826/03',
+  'ART. 16 DA LEI 10.826/03',
+  'ART. 12 DA LEI 10.826/03',
+  'ART. 157 DO CP',
+  'ART. 155 DO CP',
+  'ART. 180 DO CP',
+  'ART. 171 DO CP',
+  'ART. 163 DO CP',
+  'ART. 121 DO CP',
+  'ART. 129 DO CP',
+  'ART. 147 DO CP',
+  'ART. 329 DO CP',
+  'ART. 330 DO CP',
+  'ART. 331 DO CP',
+  'ART. 306 DO CTB',
+  'ART. 309 DO CTB',
+  'ART. 311 DO CTB'
+];
+
+function lerArtigosUsados() {
+  try {
+    const lista = JSON.parse(localStorage.getItem(CHAVE_ARTIGOS) || '[]');
+    return Array.isArray(lista) ? lista.filter(item => typeof item === 'string') : [];
+  } catch (erro) {
+    return [];
+  }
+}
+
+function guardarArtigoUsado() {
+  const valor = $('article').value.trim().toUpperCase();
+  if (!valor) return;
+
+  const lista = lerArtigosUsados().filter(item => item !== valor);
+  lista.unshift(valor);
+
+  try {
+    localStorage.setItem(CHAVE_ARTIGOS, JSON.stringify(lista.slice(0, 12)));
+  } catch (erro) {
+    // Sem armazenamento, a lista só não aprende neste aparelho.
+  }
+}
+
+function renderizarListaArtigos() {
+  const caixa = $('artigoLista');
+  const usados = lerArtigosUsados();
+  caixa.innerHTML = '';
+
+  function titulo(texto) {
+    const div = document.createElement('div');
+    div.className = 'lista-titulo';
+    div.textContent = texto;
+    caixa.appendChild(div);
+  }
+
+  function item(valor, removivel) {
+    const linha = document.createElement('div');
+    linha.className = 'lista-item';
+
+    const escolher = document.createElement('button');
+    escolher.type = 'button';
+    escolher.className = 'lista-valor';
+    escolher.textContent = valor;
+    escolher.addEventListener('click', () => {
+      $('article').value = valor;
+      caixa.hidden = true;
+      $('article').dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    linha.appendChild(escolher);
+
+    if (removivel) {
+      const remover = document.createElement('button');
+      remover.type = 'button';
+      remover.className = 'lista-remover';
+      remover.textContent = '✕';
+      remover.setAttribute('aria-label', 'Remover ' + valor);
+      remover.addEventListener('click', () => {
+        const nova = lerArtigosUsados().filter(artigo => artigo !== valor);
+        try {
+          localStorage.setItem(CHAVE_ARTIGOS, JSON.stringify(nova));
+        } catch (erro) {}
+        renderizarListaArtigos();
+      });
+      linha.appendChild(remover);
+    }
+
+    caixa.appendChild(linha);
+  }
+
+  if (usados.length) {
+    titulo('Já usados');
+    usados.forEach(valor => item(valor, true));
+  }
+
+  titulo('Artigos mais comuns');
+  ARTIGOS_COMUNS
+    .filter(valor => !usados.includes(valor))
+    .forEach(valor => item(valor, false));
+}
+
+$('artigoListaBtn').addEventListener('click', () => {
+  const caixa = $('artigoLista');
+  caixa.hidden = !caixa.hidden;
+  if (!caixa.hidden) renderizarListaArtigos();
+});
+
   $('dpListaBtn').addEventListener('click', () => {
     const caixa = $('dpLista');
     caixa.hidden = !caixa.hidden;
@@ -761,6 +880,7 @@
 
     if (!pendencias.length || confirmarDownload) {
       guardarDpUsado();
+      guardarArtigoUsado();
       return true;
     }
 
