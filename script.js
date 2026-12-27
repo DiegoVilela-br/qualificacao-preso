@@ -518,8 +518,8 @@ y += espacamento;
 field('BOPM:', value('bopm'), left, 150, 330, y, 34);
 field('BOPC:', value('bopc'), 350, 475, 770, y, 34);
 field('DATA:', value('date'), 790, 900, right, y, 34);
+atualizarConferencia();
   }
-  atualizarConferencia();
 
   function carregarFoto(file) {
   cancelarConfirmacaoDownload();
