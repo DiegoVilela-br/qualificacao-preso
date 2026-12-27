@@ -1055,11 +1055,59 @@ $('artigoListaBtn').addEventListener('click', () => {
     $('status').textContent = 'Formulário limpo. Data atual preenchida.';
   });
 
-  preencherDataAtual();
+  function importarDaFolha() {
+  const marca = '#importar=';
+  if (!location.hash.startsWith(marca)) return false;
 
-  if (restaurarRascunho()) {
-    $('status').textContent = 'Rascunho restaurado deste aparelho.';
+  try {
+    const codigo = location.hash.slice(marca.length)
+      .replace(/-/g, '+').replace(/_/g, '/');
+    const texto = decodeURIComponent(escape(atob(codigo)));
+    const dados = JSON.parse(texto);
+    if (!dados || !Array.isArray(dados.fichas) || !dados.fichas.length) return false;
+
+    const novas = dados.fichas.map(item => ({
+      dados: {
+        name: item.name || '',
+        rg: item.rg || '',
+        nickname: item.nickname || '',
+        address: item.address || '',
+        occurrence: item.occurrence || '',
+        article: item.article || '',
+        dp: item.dp || '',
+        bopm: item.bopm || '',
+        bopc: item.bopc || '',
+        date: item.date || ''
+      },
+      foto: null,
+      ajuste: { zoom: 1, x: 0, y: 0, rot: 0 },
+      fotoImg: null
+    }));
+
+    const atualVazia = fichas.length === 1 &&
+      !Object.values(fichas[0].dados).some(valor => String(valor || '').trim()) &&
+      !fichas[0].foto;
+    const primeira = atualVazia ? 0 : fichas.length;
+    fichas = atualVazia ? novas : fichas.concat(novas);
+
+    history.replaceState(null, '', location.pathname + location.search);
+    aplicarFicha(primeira);
+    $('status').textContent =
+      novas.length === 1
+        ? '1 ficha importada da Folha de Ocorrência. Falta a fotografia.'
+        : novas.length + ' fichas importadas da Folha de Ocorrência. Faltam as fotografias.';
+    return true;
+  } catch (erro) {
+    return false;
   }
+}
+
+preencherDataAtual();
+
+const restaurou = restaurarRascunho();
+if (!importarDaFolha() && restaurou) {
+$('status').textContent = 'Rascunho restaurado deste aparelho.';
+}
 
   if (fichas.length === 1 && fichaAtual === 0) {
     fichas[0] = capturarFicha();
