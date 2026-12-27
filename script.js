@@ -1102,6 +1102,26 @@ $('artigoListaBtn').addEventListener('click', () => {
   }
 }
 
+let promptInstalar = null;
+
+window.addEventListener('beforeinstallprompt', evento => {
+  evento.preventDefault();
+  promptInstalar = evento;
+  $('instalarBtn').hidden = false;
+});
+
+$('instalarBtn').addEventListener('click', async () => {
+  if (!promptInstalar) return;
+  promptInstalar.prompt();
+  await promptInstalar.userChoice;
+  promptInstalar = null;
+  $('instalarBtn').hidden = true;
+});
+
+window.addEventListener('appinstalled', () => {
+  $('instalarBtn').hidden = true;
+});
+
 preencherDataAtual();
 
 const restaurou = restaurarRascunho();

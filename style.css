@@ -461,3 +461,17 @@ body.dark .preview-box {
 body.dark .status {
     color: #4ade80
 }
+
+.instalar-btn {
+    width: auto;
+    margin-top: 12px;
+    padding: 10px 16px
+}
+
+.instalar-btn img {
+    width: 22px;
+    height: 22px;
+    vertical-align: -6px;
+    margin-right: 8px;
+    border-radius: 5px
+}
