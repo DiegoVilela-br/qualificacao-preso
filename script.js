@@ -21,201 +21,201 @@
   }
   const fields = ['name', 'rg', 'nickname', 'address', 'occurrence', 'article', 'dp', 'bopm', 'bopc', 'date'];
   const camposCompartilhados = ['occurrence', 'article', 'dp', 'bopm', 'bopc', 'date'];
-let fotoRascunho = null;
-let fichas = [{ dados: {}, foto: null, ajuste: { zoom: 1, x: 0, y: 0, rot: 0 }, fotoImg: null }];
-let fichaAtual = 0;
-let confirmarExclusao = false;
+  let fotoRascunho = null;
+  let fichas = [{ dados: {}, foto: null, ajuste: { zoom: 1, x: 0, y: 0, rot: 0 }, fotoImg: null }];
+  let fichaAtual = 0;
+  let confirmarExclusao = false;
 
-function capturarFicha() {
-  const dados = {};
-  fields.forEach(id => dados[id] = $(id).value);
-  return {
-    dados,
-    foto: fotoRascunho,
-    ajuste: { ...fotoAjuste },
-    fotoImg: photo
-  };
-}
-
-function renderizarAbas() {
-  const bar = $('fichasBar');
-  bar.innerHTML = '';
-
-  fichas.forEach((ficha, i) => {
-    const botao = document.createElement('button');
-    botao.type = 'button';
-    botao.className = 'ficha-aba' + (i === fichaAtual ? ' ativa' : '');
-
-    const nome = i === fichaAtual
-      ? $('name').value.trim()
-      : (ficha.dados.name || '').trim();
-    const primeiroNome = nome.split(/\s+/)[0].toUpperCase().slice(0, 12);
-
-    botao.textContent = primeiroNome
-      ? `Preso ${i + 1} · ${primeiroNome}`
-      : `Preso ${i + 1}`;
-
-    botao.addEventListener('click', () => trocarFicha(i));
-    bar.appendChild(botao);
-  });
-}
-
-function aplicarFicha(i) {
-  fichaAtual = i;
-  confirmarExclusao = false;
-  $('excluirFicha').textContent = 'Excluir esta ficha';
-  cancelarConfirmacaoDownload();
-
-  const ficha = fichas[i];
-  fields.forEach(id => $(id).value = ficha.dados[id] || '');
-  if (!$('date').value) preencherDataAtual();
-
-  fotoRascunho = ficha.foto;
-  fotoAjuste = { ...ficha.ajuste };
-  $('photoZoom').value = Math.round(fotoAjuste.zoom * 100);
-  $('photoX').value = fotoAjuste.x;
-  $('photoY').value = fotoAjuste.y;
-  $('photo').value = '';
-  $('cameraPhoto').value = '';
-
-  if (ficha.fotoImg) {
-    photo = ficha.fotoImg;
-    renderizarAbas();
-    draw();
-  } else if (ficha.foto) {
-    photo = null;
-    renderizarAbas();
-    draw();
-    const img = new Image();
-    img.onload = () => {
-      ficha.fotoImg = img;
-      if (fichaAtual === i) {
-        photo = img;
-        draw();
-      }
+  function capturarFicha() {
+    const dados = {};
+    fields.forEach(id => dados[id] = $(id).value);
+    return {
+      dados,
+      foto: fotoRascunho,
+      ajuste: { ...fotoAjuste },
+      fotoImg: photo
     };
-    img.src = ficha.foto;
-  } else {
-    photo = null;
-    renderizarAbas();
-    draw();
   }
 
-  salvarRascunho();
-}
+  function renderizarAbas() {
+    const bar = $('fichasBar');
+    bar.innerHTML = '';
 
-function trocarFicha(i) {
-  if (i === fichaAtual) return;
-  fichas[fichaAtual] = capturarFicha();
-  aplicarFicha(i);
-  $('status').textContent = `Ficha do Preso ${i + 1} aberta.`;
-}
+    fichas.forEach((ficha, i) => {
+      const botao = document.createElement('button');
+      botao.type = 'button';
+      botao.className = 'ficha-aba' + (i === fichaAtual ? ' ativa' : '');
 
-$('novaFicha').addEventListener('click', () => {
-  fichas[fichaAtual] = capturarFicha();
+      const nome = i === fichaAtual
+        ? $('name').value.trim()
+        : (ficha.dados.name || '').trim();
+      const primeiroNome = nome.split(/\s+/)[0].toUpperCase().slice(0, 12);
 
-  const dados = {};
-  camposCompartilhados.forEach(id => dados[id] = $(id).value);
+      botao.textContent = primeiroNome
+        ? `Preso ${i + 1} · ${primeiroNome}`
+        : `Preso ${i + 1}`;
 
-  fichas.push({
-    dados,
-    foto: null,
-    ajuste: { zoom: 1, x: 0, y: 0, rot: 0 },
-    fotoImg: null
-  });
-
-  aplicarFicha(fichas.length - 1);
-  $('status').textContent =
-    `Ficha do Preso ${fichas.length} criada com os dados da ocorrência copiados.`;
-});
-
-$('aplicarTodas').addEventListener('click', () => {
-  fichas[fichaAtual] = capturarFicha();
-
-  fichas.forEach(ficha => {
-    camposCompartilhados.forEach(id => ficha.dados[id] = $(id).value);
-  });
-
-  salvarRascunho();
-  $('status').textContent =
-    'Dados da ocorrência desta ficha aplicados a todas as fichas.';
-});
-
-$('excluirFicha').addEventListener('click', () => {
-  if (fichas.length === 1) {
-    $('status').textContent = 'Só há uma ficha. Use Limpar para apagar tudo.';
-    return;
+      botao.addEventListener('click', () => trocarFicha(i));
+      bar.appendChild(botao);
+    });
   }
 
-  if (!confirmarExclusao) {
-    confirmarExclusao = true;
-    $('excluirFicha').textContent = 'Confirmar exclusão';
+  function aplicarFicha(i) {
+    fichaAtual = i;
+    confirmarExclusao = false;
+    $('excluirFicha').textContent = 'Excluir esta ficha';
+    cancelarConfirmacaoDownload();
+
+    const ficha = fichas[i];
+    fields.forEach(id => $(id).value = ficha.dados[id] || '');
+    if (!$('date').value) preencherDataAtual();
+
+    fotoRascunho = ficha.foto;
+    fotoAjuste = { ...ficha.ajuste };
+    $('photoZoom').value = Math.round(fotoAjuste.zoom * 100);
+    $('photoX').value = fotoAjuste.x;
+    $('photoY').value = fotoAjuste.y;
+    $('photo').value = '';
+    $('cameraPhoto').value = '';
+
+    if (ficha.fotoImg) {
+      photo = ficha.fotoImg;
+      renderizarAbas();
+      draw();
+    } else if (ficha.foto) {
+      photo = null;
+      renderizarAbas();
+      draw();
+      const img = new Image();
+      img.onload = () => {
+        ficha.fotoImg = img;
+        if (fichaAtual === i) {
+          photo = img;
+          draw();
+        }
+      };
+      img.src = ficha.foto;
+    } else {
+      photo = null;
+      renderizarAbas();
+      draw();
+    }
+
+    salvarRascunho();
+  }
+
+  function trocarFicha(i) {
+    if (i === fichaAtual) return;
+    fichas[fichaAtual] = capturarFicha();
+    aplicarFicha(i);
+    $('status').textContent = `Ficha do Preso ${i + 1} aberta.`;
+  }
+
+  $('novaFicha').addEventListener('click', () => {
+    fichas[fichaAtual] = capturarFicha();
+
+    const dados = {};
+    camposCompartilhados.forEach(id => dados[id] = $(id).value);
+
+    fichas.push({
+      dados,
+      foto: null,
+      ajuste: { zoom: 1, x: 0, y: 0, rot: 0 },
+      fotoImg: null
+    });
+
+    aplicarFicha(fichas.length - 1);
     $('status').textContent =
-      `Toque novamente para excluir a ficha do Preso ${fichaAtual + 1}.`;
-    setTimeout(() => {
-      confirmarExclusao = false;
-      $('excluirFicha').textContent = 'Excluir esta ficha';
-    }, 4000);
-    return;
-  }
+      `Ficha do Preso ${fichas.length} criada com os dados da ocorrência copiados.`;
+  });
 
-  fichas.splice(fichaAtual, 1);
-  aplicarFicha(Math.min(fichaAtual, fichas.length - 1));
-  $('status').textContent = 'Ficha excluída.';
-});
+  $('aplicarTodas').addEventListener('click', () => {
+    fichas[fichaAtual] = capturarFicha();
+
+    fichas.forEach(ficha => {
+      camposCompartilhados.forEach(id => ficha.dados[id] = $(id).value);
+    });
+
+    salvarRascunho();
+    $('status').textContent =
+      'Dados da ocorrência desta ficha aplicados a todas as fichas.';
+  });
+
+  $('excluirFicha').addEventListener('click', () => {
+    if (fichas.length === 1) {
+      $('status').textContent = 'Só há uma ficha. Use Limpar para apagar tudo.';
+      return;
+    }
+
+    if (!confirmarExclusao) {
+      confirmarExclusao = true;
+      $('excluirFicha').textContent = 'Confirmar exclusão';
+      $('status').textContent =
+        `Toque novamente para excluir a ficha do Preso ${fichaAtual + 1}.`;
+      setTimeout(() => {
+        confirmarExclusao = false;
+        $('excluirFicha').textContent = 'Excluir esta ficha';
+      }, 4000);
+      return;
+    }
+
+    fichas.splice(fichaAtual, 1);
+    aplicarFicha(Math.min(fichaAtual, fichas.length - 1));
+    $('status').textContent = 'Ficha excluída.';
+  });
   const CHAVE_RASCUNHO = 'qualificacao_rascunho_v1';
   const CHAVE_APAGAR_RASCUNHO = 'qualificacao_apagar_rascunho';
   const PRAZO_RASCUNHO = 24 * 60 * 60 * 1000;
 
   function salvarRascunho() {
-  fichas[fichaAtual] = capturarFicha();
+    fichas[fichaAtual] = capturarFicha();
 
-  const registro = {
-    salvoEm: Date.now(),
-    fichas: fichas.map(ficha => ({
-      dados: ficha.dados,
-      foto: ficha.foto,
-      ajuste: ficha.ajuste
-    })),
-    atual: fichaAtual,
-    dados: fichas[fichaAtual].dados,
-    foto: fotoRascunho,
-    ajuste: fotoAjuste
-  };
+    const registro = {
+      salvoEm: Date.now(),
+      fichas: fichas.map(ficha => ({
+        dados: ficha.dados,
+        foto: ficha.foto,
+        ajuste: ficha.ajuste
+      })),
+      atual: fichaAtual,
+      dados: fichas[fichaAtual].dados,
+      foto: fotoRascunho,
+      ajuste: fotoAjuste
+    };
 
-  try {
-    localStorage.setItem(CHAVE_RASCUNHO, JSON.stringify(registro));
-  } catch (erro) {
     try {
-      const semFotos = {
-        ...registro,
-        foto: null,
-        fichas: registro.fichas.map(ficha => ({ ...ficha, foto: null }))
-      };
-      localStorage.setItem(CHAVE_RASCUNHO, JSON.stringify(semFotos));
-    } catch (erro2) {
-      // Se o navegador bloquear o armazenamento, a ficha continua funcionando.
+      localStorage.setItem(CHAVE_RASCUNHO, JSON.stringify(registro));
+    } catch (erro) {
+      try {
+        const semFotos = {
+          ...registro,
+          foto: null,
+          fichas: registro.fichas.map(ficha => ({ ...ficha, foto: null }))
+        };
+        localStorage.setItem(CHAVE_RASCUNHO, JSON.stringify(semFotos));
+      } catch (erro2) {
+        // Se o navegador bloquear o armazenamento, a ficha continua funcionando.
+      }
     }
   }
-}
 
-function prepararFotoRascunho(img) {
-  const maximo = 1200;
-  const escala = Math.min(1, maximo / Math.max(img.naturalWidth, img.naturalHeight));
-  const largura = Math.max(1, Math.round(img.naturalWidth * escala));
-  const altura = Math.max(1, Math.round(img.naturalHeight * escala));
-  const temporario = document.createElement('canvas');
+  function prepararFotoRascunho(img) {
+    const maximo = 1200;
+    const escala = Math.min(1, maximo / Math.max(img.naturalWidth, img.naturalHeight));
+    const largura = Math.max(1, Math.round(img.naturalWidth * escala));
+    const altura = Math.max(1, Math.round(img.naturalHeight * escala));
+    const temporario = document.createElement('canvas');
 
-  temporario.width = largura;
-  temporario.height = altura;
+    temporario.width = largura;
+    temporario.height = altura;
 
-  const contexto = temporario.getContext('2d');
-  contexto.fillStyle = '#fff';
-  contexto.fillRect(0, 0, largura, altura);
-  contexto.drawImage(img, 0, 0, largura, altura);
+    const contexto = temporario.getContext('2d');
+    contexto.fillStyle = '#fff';
+    contexto.fillRect(0, 0, largura, altura);
+    contexto.drawImage(img, 0, 0, largura, altura);
 
-  return temporario.toDataURL('image/jpeg', .85);
-}
+    return temporario.toDataURL('image/jpeg', .85);
+  }
 
 
   function apagarRascunho() {
@@ -246,52 +246,52 @@ function prepararFotoRascunho(img) {
       }
 
       if (Array.isArray(rascunho.fichas) && rascunho.fichas.length) {
-  fichas = rascunho.fichas.map(ficha => ({
-    dados: ficha.dados || {},
-    foto: ficha.foto || null,
-    ajuste: ficha.ajuste || { zoom: 1, x: 0, y: 0, rot: 0 },
-    fotoImg: null
-  }));
+        fichas = rascunho.fichas.map(ficha => ({
+          dados: ficha.dados || {},
+          foto: ficha.foto || null,
+          ajuste: ficha.ajuste || { zoom: 1, x: 0, y: 0, rot: 0 },
+          fotoImg: null
+        }));
 
-  const atual = Math.min(
-    Math.max(Number(rascunho.atual) || 0, 0),
-    fichas.length - 1
-  );
+        const atual = Math.min(
+          Math.max(Number(rascunho.atual) || 0, 0),
+          fichas.length - 1
+        );
 
-  aplicarFicha(atual);
-  return true;
-}
+        aplicarFicha(atual);
+        return true;
+      }
 
       fields.forEach(id => {
-  if (rascunho.dados && typeof rascunho.dados[id] === 'string') {
-    $(id).value = rascunho.dados[id];
-  }
-});
+        if (rascunho.dados && typeof rascunho.dados[id] === 'string') {
+          $(id).value = rascunho.dados[id];
+        }
+      });
 
-if (rascunho.ajuste && typeof rascunho.ajuste === 'object') {
-  fotoAjuste = {
-    zoom: Number(rascunho.ajuste.zoom) || 1,
-    x: Number(rascunho.ajuste.x) || 0,
-    y: Number(rascunho.ajuste.y) || 0,
-    rot: Number(rascunho.ajuste.rot) || 0
-  };
-  $('photoZoom').value = Math.round(fotoAjuste.zoom * 100);
-  $('photoX').value = fotoAjuste.x;
-  $('photoY').value = fotoAjuste.y;
-}
+      if (rascunho.ajuste && typeof rascunho.ajuste === 'object') {
+        fotoAjuste = {
+          zoom: Number(rascunho.ajuste.zoom) || 1,
+          x: Number(rascunho.ajuste.x) || 0,
+          y: Number(rascunho.ajuste.y) || 0,
+          rot: Number(rascunho.ajuste.rot) || 0
+        };
+        $('photoZoom').value = Math.round(fotoAjuste.zoom * 100);
+        $('photoX').value = fotoAjuste.x;
+        $('photoY').value = fotoAjuste.y;
+      }
 
 
-if (typeof rascunho.foto === 'string' && rascunho.foto) {
-  fotoRascunho = rascunho.foto;
-  const img = new Image();
-  img.onload = () => {
-    photo = img;
-    draw();
-  };
-  img.src = fotoRascunho;
-}
+      if (typeof rascunho.foto === 'string' && rascunho.foto) {
+        fotoRascunho = rascunho.foto;
+        const img = new Image();
+        img.onload = () => {
+          photo = img;
+          draw();
+        };
+        img.src = fotoRascunho;
+      }
 
-return true;
+      return true;
     } catch (erro) {
       return false;
     }
@@ -399,26 +399,26 @@ return true;
     ctx.fillRect(0, 0, 1200, 1650);
 
     const photoArea = { x: 0, y: 0, w: 1200, h: 900 };
-$('photoAdjust').hidden = !photo;
-if (photo) {
-  const girada = fotoAjuste.rot % 180 !== 0;
-const larguraBase = girada ? photo.height : photo.width;
-const alturaBase = girada ? photo.width : photo.height;
-const scale = Math.max(photoArea.w / larguraBase, photoArea.h / alturaBase) * fotoAjuste.zoom;
-const w = photo.width * scale, h = photo.height * scale;
-const larguraFinal = girada ? h : w;
-const alturaFinal = girada ? w : h;
-const deslocX = fotoAjuste.x / 100 * Math.max(0, (larguraFinal - photoArea.w) / 2);
-const deslocY = fotoAjuste.y / 100 * Math.max(0, (alturaFinal - photoArea.h) / 2);
-ctx.save();
-ctx.beginPath();
-ctx.rect(photoArea.x, photoArea.y, photoArea.w, photoArea.h);
-ctx.clip();
-ctx.translate(photoArea.x + photoArea.w / 2 + deslocX, photoArea.y + photoArea.h / 2 + deslocY);
-ctx.rotate(fotoAjuste.rot * Math.PI / 180);
-ctx.drawImage(photo, -w / 2, -h / 2, w, h);
-ctx.restore();
-} else {
+    $('photoAdjust').hidden = !photo;
+    if (photo) {
+      const girada = fotoAjuste.rot % 180 !== 0;
+      const larguraBase = girada ? photo.height : photo.width;
+      const alturaBase = girada ? photo.width : photo.height;
+      const scale = Math.max(photoArea.w / larguraBase, photoArea.h / alturaBase) * fotoAjuste.zoom;
+      const w = photo.width * scale, h = photo.height * scale;
+      const larguraFinal = girada ? h : w;
+      const alturaFinal = girada ? w : h;
+      const deslocX = fotoAjuste.x / 100 * Math.max(0, (larguraFinal - photoArea.w) / 2);
+      const deslocY = fotoAjuste.y / 100 * Math.max(0, (alturaFinal - photoArea.h) / 2);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(photoArea.x, photoArea.y, photoArea.w, photoArea.h);
+      ctx.clip();
+      ctx.translate(photoArea.x + photoArea.w / 2 + deslocX, photoArea.y + photoArea.h / 2 + deslocY);
+      ctx.rotate(fotoAjuste.rot * Math.PI / 180);
+      ctx.drawImage(photo, -w / 2, -h / 2, w, h);
+      ctx.restore();
+    } else {
       ctx.fillStyle = '#f1f5f9';
       ctx.fillRect(photoArea.x, photoArea.y, photoArea.w, photoArea.h);
       ctx.fillStyle = '#64748b';
@@ -436,93 +436,93 @@ ctx.restore();
     ctx.textAlign = 'left';
 
     function linhasDoCampo(val, labelX, valueX, lineEnd, fontSize, maxLines) {
-  ctx.font = `${fontSize}px Arial`;
+      ctx.font = `${fontSize}px Arial`;
 
-  const lines = [];
-  let current = '';
-  let currentX = valueX;
-  let maxWidth = lineEnd - valueX - 8;
+      const lines = [];
+      let current = '';
+      let currentX = valueX;
+      let maxWidth = lineEnd - valueX - 8;
 
-  for (const word of String(val).split(/\s+/)) {
-    const test = current ? current + ' ' + word : word;
+      for (const word of String(val).split(/\s+/)) {
+        const test = current ? current + ' ' + word : word;
 
-    if (ctx.measureText(test).width > maxWidth && current) {
-      lines.push({ text: current, x: currentX });
-      current = word;
-      currentX = labelX;
-      maxWidth = lineEnd - labelX - 8;
-    } else {
-      current = test;
+        if (ctx.measureText(test).width > maxWidth && current) {
+          lines.push({ text: current, x: currentX });
+          current = word;
+          currentX = labelX;
+          maxWidth = lineEnd - labelX - 8;
+        } else {
+          current = test;
+        }
+      }
+
+      if (current) lines.push({ text: current, x: currentX });
+
+      if (lines.length > maxLines) {
+        const cortadas = lines.slice(0, maxLines);
+        let last = cortadas[maxLines - 1].text;
+        const larguraUltima = lineEnd - cortadas[maxLines - 1].x - 8;
+
+        while (ctx.measureText(last + '…').width > larguraUltima && last.length) {
+          last = last.slice(0, -1);
+        }
+
+        cortadas[maxLines - 1].text = last + '…';
+        return cortadas;
+      }
+
+      return lines;
     }
-  }
 
-  if (current) lines.push({ text: current, x: currentX });
+    function field(label, val, labelX, valueX, lineEnd, y, fontSize = 42, maxLines = 1) {
+      ctx.font = `bold ${fontSize}px Arial`;
+      ctx.fillText(label, labelX, y);
 
-  if (lines.length > maxLines) {
-    const cortadas = lines.slice(0, maxLines);
-    let last = cortadas[maxLines - 1].text;
-    const larguraUltima = lineEnd - cortadas[maxLines - 1].x - 8;
+      const lines = linhasDoCampo(val, labelX, valueX, lineEnd, fontSize, maxLines);
 
-    while (ctx.measureText(last + '…').width > larguraUltima && last.length) {
-      last = last.slice(0, -1);
+      ctx.font = `${fontSize}px Arial`;
+      lines.forEach((line, i) => {
+        ctx.fillText(line.text, line.x, y + i * espacamento);
+      });
+
+      ctx.beginPath();
+      ctx.lineWidth = 2.5;
+
+      const lineY = y + (lines.length - 1) * espacamento + 9;
+      const startX = lines.length > 1 ? labelX : valueX;
+
+      ctx.moveTo(startX - 4, lineY);
+      ctx.lineTo(lineEnd, lineY);
+      ctx.stroke();
+
+      return lines.length;
     }
 
-    cortadas[maxLines - 1].text = last + '…';
-    return cortadas;
-  }
+    const linhasEnd = linhasDoCampo(value('address'), left, 180, right, 40, 2).length;
+    const linhasOcorrencia = linhasDoCampo(value('occurrence'), left, 350, right, 40, 2).length;
+    const espacamento = (1350 - 970) / (5 + (linhasEnd - 1) + (linhasOcorrencia - 1));
 
-  return lines;
-}
-
-function field(label, val, labelX, valueX, lineEnd, y, fontSize = 42, maxLines = 1) {
-  ctx.font = `bold ${fontSize}px Arial`;
-  ctx.fillText(label, labelX, y);
-
-  const lines = linhasDoCampo(val, labelX, valueX, lineEnd, fontSize, maxLines);
-
-  ctx.font = `${fontSize}px Arial`;
-  lines.forEach((line, i) => {
-    ctx.fillText(line.text, line.x, y + i * espacamento);
-  });
-
-  ctx.beginPath();
-  ctx.lineWidth = 2.5;
-
-  const lineY = y + (lines.length - 1) * espacamento + 9;
-  const startX = lines.length > 1 ? labelX : valueX;
-
-  ctx.moveTo(startX - 4, lineY);
-  ctx.lineTo(lineEnd, lineY);
-  ctx.stroke();
-
-  return lines.length;
-}
-
-const linhasEnd = linhasDoCampo(value('address'), left, 180, right, 40, 2).length;
-const linhasOcorrencia = linhasDoCampo(value('occurrence'), left, 350, right, 40, 2).length;
-const espacamento = (1350 - 970) / (5 + (linhasEnd - 1) + (linhasOcorrencia - 1));
-
-let y = 970;
-field('NOME:', value('name'), left, 190, right, y, 42);
-y += espacamento;
-field('RG:', value('rg'), left, 105, 500, y, 40);
-field('VULGO:', value('nickname'), 520, 700, right, y, 40);
-y += espacamento;
-field('END.:', value('address'), left, 180, right, y, 40, 2);
-y += espacamento * linhasEnd;
-field('OCORRÊNCIA:', value('occurrence'), left, 350, right, y, 40, 2);
-y += espacamento * linhasOcorrencia;
-field('ART.:', value('article'), left, 145, 500, y, 40);
-field('DP:', value('dp'), 520, 600, right, y, 40);
-y += espacamento;
-field('BOPM:', value('bopm'), left, 150, 330, y, 34);
-field('BOPC:', value('bopc'), 350, 475, 770, y, 34);
-field('DATA:', value('date'), 790, 900, right, y, 34);
-atualizarConferencia();
+    let y = 970;
+    field('NOME:', value('name'), left, 190, right, y, 42);
+    y += espacamento;
+    field('RG:', value('rg'), left, 105, 500, y, 40);
+    field('VULGO:', value('nickname'), 520, 700, right, y, 40);
+    y += espacamento;
+    field('END.:', value('address'), left, 180, right, y, 40, 2);
+    y += espacamento * linhasEnd;
+    field('OCORRÊNCIA:', value('occurrence'), left, 350, right, y, 40, 2);
+    y += espacamento * linhasOcorrencia;
+    field('ART.:', value('article'), left, 145, 500, y, 40);
+    field('DP:', value('dp'), 520, 600, right, y, 40);
+    y += espacamento;
+    field('BOPM:', value('bopm'), left, 150, 330, y, 34);
+    field('BOPC:', value('bopc'), 350, 475, 770, y, 34);
+    field('DATA:', value('date'), 790, 900, right, y, 34);
+    atualizarConferencia();
   }
 
   function carregarFoto(file) {
-  cancelarConfirmacaoDownload();
+    cancelarConfirmacaoDownload();
     if (!file) return;
     if (!file.type.startsWith('image/')) {
       $('status').textContent = 'Selecione um arquivo de imagem válido.';
@@ -535,67 +535,67 @@ atualizarConferencia();
     const img = new Image();
     photoUrl = URL.createObjectURL(file);
     img.onload = () => {
-  photo = img;
-  fichas[fichaAtual].fotoImg = img;
-fotoAjuste = { zoom: 1, x: 0, y: 0, rot: 0 };
-$('photoZoom').value = 100;
-$('photoX').value = 0;
-$('photoY').value = 0;
-fotoRascunho = prepararFotoRascunho(img);
-  salvarRascunho();
-  draw();
-  $('status').textContent = 'Fotografia carregada e salva no rascunho deste aparelho.';
-};
-img.onerror = () => {
-  photo = null;
-fotoRascunho = null;
-fotoAjuste = { zoom: 1, x: 0, y: 0, rot: 0 };
-$('photoZoom').value = 100;
-$('photoX').value = 0;
-$('photoY').value = 0;
-  salvarRascunho();
-  draw();
-  $('status').textContent = 'Não foi possível abrir essa imagem. Tente outro arquivo JPG ou PNG.';
-};
+      photo = img;
+      fichas[fichaAtual].fotoImg = img;
+      fotoAjuste = { zoom: 1, x: 0, y: 0, rot: 0 };
+      $('photoZoom').value = 100;
+      $('photoX').value = 0;
+      $('photoY').value = 0;
+      fotoRascunho = prepararFotoRascunho(img);
+      salvarRascunho();
+      draw();
+      $('status').textContent = 'Fotografia carregada e salva no rascunho deste aparelho.';
+    };
+    img.onerror = () => {
+      photo = null;
+      fotoRascunho = null;
+      fotoAjuste = { zoom: 1, x: 0, y: 0, rot: 0 };
+      $('photoZoom').value = 100;
+      $('photoX').value = 0;
+      $('photoY').value = 0;
+      salvarRascunho();
+      draw();
+      $('status').textContent = 'Não foi possível abrir essa imagem. Tente outro arquivo JPG ou PNG.';
+    };
     img.src = photoUrl;
-}
+  }
 
-$('openCamera').addEventListener('click', () => $('cameraPhoto').click());
-$('openGallery').addEventListener('click', () => $('photo').click());
-$('photo').addEventListener('change', e => carregarFoto(e.target.files[0]));
-$('cameraPhoto').addEventListener('change', e => carregarFoto(e.target.files[0]));
+  $('openCamera').addEventListener('click', () => $('cameraPhoto').click());
+  $('openGallery').addEventListener('click', () => $('photo').click());
+  $('photo').addEventListener('change', e => carregarFoto(e.target.files[0]));
+  $('cameraPhoto').addEventListener('change', e => carregarFoto(e.target.files[0]));
 
-function aplicarAjusteFoto() {
-  fotoAjuste = {
-    zoom: Number($('photoZoom').value) / 100,
-    x: Number($('photoX').value),
-    y: Number($('photoY').value),
-    rot: fotoAjuste.rot
-  };
-  cancelarConfirmacaoDownload();
-  salvarRascunho();
-  draw();
-}
+  function aplicarAjusteFoto() {
+    fotoAjuste = {
+      zoom: Number($('photoZoom').value) / 100,
+      x: Number($('photoX').value),
+      y: Number($('photoY').value),
+      rot: fotoAjuste.rot
+    };
+    cancelarConfirmacaoDownload();
+    salvarRascunho();
+    draw();
+  }
 
-['photoZoom', 'photoX', 'photoY'].forEach(id =>
-  $(id).addEventListener('input', aplicarAjusteFoto)
-);
+  ['photoZoom', 'photoX', 'photoY'].forEach(id =>
+    $(id).addEventListener('input', aplicarAjusteFoto)
+  );
 
-$('photoCenter').addEventListener('click', () => {
-  $('photoZoom').value = 100;
-  $('photoX').value = 0;
-  $('photoY').value = 0;
-  fotoAjuste.rot = 0;
-  aplicarAjusteFoto();
-});
+  $('photoCenter').addEventListener('click', () => {
+    $('photoZoom').value = 100;
+    $('photoX').value = 0;
+    $('photoY').value = 0;
+    fotoAjuste.rot = 0;
+    aplicarAjusteFoto();
+  });
 
 
-$('photoRotate').addEventListener('click', () => {
-  fotoAjuste.rot = (fotoAjuste.rot + 90) % 360;
-  cancelarConfirmacaoDownload();
-  salvarRascunho();
-  draw();
-});
+  $('photoRotate').addEventListener('click', () => {
+    fotoAjuste.rot = (fotoAjuste.rot + 90) % 360;
+    cancelarConfirmacaoDownload();
+    salvarRascunho();
+    draw();
+  });
 
   fields.forEach(id => $(id).addEventListener('input', () => {
     cancelarConfirmacaoDownload();
@@ -625,6 +625,114 @@ $('photoRotate').addEventListener('click', () => {
       : 'O rascunho só será apagado quando você tocar em Limpar.';
   });
 
+  const CHAVE_DPS = 'qualificacao_dps_usados';
+
+  const DPS_AREA = [
+  '1º DP DE OSASCO', '2º DP DE OSASCO', '3º DP DE OSASCO', '4º DP DE OSASCO',
+  '5º DP DE OSASCO', '6º DP DE OSASCO', '7º DP DE OSASCO', '8º DP DE OSASCO',
+  '9º DP DE OSASCO', '10º DP DE OSASCO',
+  'DP CENTRAL DE BARUERI', '1º DP DE BARUERI', '2º DP DE BARUERI',
+  '1º DP DE CARAPICUÍBA', '2º DP DE CARAPICUÍBA', '3º DP DE CARAPICUÍBA',
+  'DP CENTRAL DE COTIA', '1º DP DE COTIA', '2º DP DE COTIA',
+  'DP DE ITAPEVI',
+  'DP DE JANDIRA', '1º DP DE JANDIRA',
+  'DP DE SANTANA DE PARNAÍBA',
+  'DP DE PIRAPORA DO BOM JESUS',
+  'DP DE VARGEM GRANDE PAULISTA',
+  'DP CENTRAL DE TABOÃO DA SERRA', '1º DP DE TABOÃO DA SERRA', '2º DP DE TABOÃO DA SERRA',
+  'DP CENTRAL DE EMBU DAS ARTES', '1º DP DE EMBU DAS ARTES',
+  'DP CENTRAL DE ITAPECERICA DA SERRA', '1º DP DE ITAPECERICA DA SERRA',
+  'DP DE EMBU-GUAÇU',
+  'DP DE JUQUITIBA',
+  'DP DE SÃO LOURENÇO DA SERRA'
+];
+
+  function lerDpsUsados() {
+    try {
+      const lista = JSON.parse(localStorage.getItem(CHAVE_DPS) || '[]');
+      return Array.isArray(lista) ? lista.filter(item => typeof item === 'string') : [];
+    } catch (erro) {
+      return [];
+    }
+  }
+
+  function guardarDpUsado() {
+    const valor = $('dp').value.trim().toUpperCase();
+    if (!valor) return;
+
+    const lista = lerDpsUsados().filter(item => item !== valor);
+    lista.unshift(valor);
+
+    try {
+      localStorage.setItem(CHAVE_DPS, JSON.stringify(lista.slice(0, 12)));
+    } catch (erro) {
+      // Sem armazenamento, a lista só não aprende neste aparelho.
+    }
+  }
+
+  function renderizarListaDps() {
+  const caixa = $('dpLista');
+  const usados = lerDpsUsados();
+  caixa.innerHTML = '';
+
+  function titulo(texto) {
+    const div = document.createElement('div');
+    div.className = 'lista-titulo';
+    div.textContent = texto;
+    caixa.appendChild(div);
+  }
+
+  function item(valor, removivel) {
+    const linha = document.createElement('div');
+    linha.className = 'lista-item';
+
+    const escolher = document.createElement('button');
+    escolher.type = 'button';
+    escolher.className = 'lista-valor';
+    escolher.textContent = valor;
+    escolher.addEventListener('click', () => {
+      $('dp').value = valor;
+      caixa.hidden = true;
+      $('dp').dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    linha.appendChild(escolher);
+
+    if (removivel) {
+      const remover = document.createElement('button');
+      remover.type = 'button';
+      remover.className = 'lista-remover';
+      remover.textContent = '✕';
+      remover.setAttribute('aria-label', 'Remover ' + valor);
+      remover.addEventListener('click', () => {
+        const nova = lerDpsUsados().filter(dp => dp !== valor);
+        try {
+          localStorage.setItem(CHAVE_DPS, JSON.stringify(nova));
+        } catch (erro) {}
+        renderizarListaDps();
+      });
+      linha.appendChild(remover);
+    }
+
+    caixa.appendChild(linha);
+  }
+
+  if (usados.length) {
+    titulo('Já usados');
+    usados.forEach(valor => item(valor, true));
+  }
+
+  titulo('DPs da área do CPA/M-8');
+  DPS_AREA
+    .filter(valor => !usados.includes(valor))
+    .forEach(valor => item(valor, false));
+}
+
+  $('dpListaBtn').addEventListener('click', () => {
+    const caixa = $('dpLista');
+    caixa.hidden = !caixa.hidden;
+    if (!caixa.hidden) renderizarListaDps();
+  });
+
   function slugArquivo(texto) {
     return String(texto || '')
       .normalize('NFD')
@@ -652,6 +760,7 @@ $('photoRotate').addEventListener('click', () => {
     const pendencias = atualizarConferencia();
 
     if (!pendencias.length || confirmarDownload) {
+      guardarDpUsado();
       return true;
     }
 
@@ -786,30 +895,30 @@ $('photoRotate').addEventListener('click', () => {
     fields.forEach(id => $(id).value = '');
     preencherDataAtual();
     $('photo').value = '';
-$('cameraPhoto').value = '';
-photo = null;
-fotoRascunho = null;
-if (photoUrl) {
-  URL.revokeObjectURL(photoUrl);
-  photoUrl = null;
-}
+    $('cameraPhoto').value = '';
+    photo = null;
+    fotoRascunho = null;
+    if (photoUrl) {
+      URL.revokeObjectURL(photoUrl);
+      photoUrl = null;
+    }
     draw();
     fichas = [capturarFicha()];
-fichaAtual = 0;
-renderizarAbas();
+    fichaAtual = 0;
+    renderizarAbas();
     $('status').textContent = 'Formulário limpo. Data atual preenchida.';
   });
 
   preencherDataAtual();
 
-if (restaurarRascunho()) {
-  $('status').textContent = 'Rascunho restaurado deste aparelho.';
-}
+  if (restaurarRascunho()) {
+    $('status').textContent = 'Rascunho restaurado deste aparelho.';
+  }
 
-if (fichas.length === 1 && fichaAtual === 0) {
-  fichas[0] = capturarFicha();
-}
-renderizarAbas();
+  if (fichas.length === 1 && fichaAtual === 0) {
+    fichas[0] = capturarFicha();
+  }
+  renderizarAbas();
 
-draw();
+  draw();
 })();

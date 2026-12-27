@@ -112,6 +112,69 @@ input[type=file] {
     color: #fff
 }
 
+.campo-com-lista {
+    display: flex;
+    gap: 8px
+}
+
+.campo-com-lista input {
+    flex: 1;
+    min-width: 0
+}
+
+.lista-btn {
+    flex: 0 0 48px;
+    font-size: 18px
+}
+
+.lista-sugestoes {
+    margin-top: 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    max-height: 320px;
+    overflow-y: auto
+}
+
+.lista-item {
+    display: flex;
+    align-items: stretch
+}
+
+.lista-item+.lista-item {
+    border-top: 1px solid #e2e8f0
+}
+
+.lista-item .lista-valor {
+    flex: 1;
+    text-align: left;
+    background: #fff;
+    color: #172033;
+    border-radius: 0
+}
+
+.lista-item .lista-remover {
+    flex: 0 0 44px;
+    background: #fff;
+    color: #94a3b8;
+    border-radius: 0
+}
+
+.lista-vazia {
+    padding: 11px 12px;
+    color: #64748b;
+    font-size: 14px
+}
+
+.lista-titulo {
+    padding: 9px 12px 5px;
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    background: #f8fafc
+}
+
 .fichas-actions {
     display: flex;
     flex-wrap: wrap;

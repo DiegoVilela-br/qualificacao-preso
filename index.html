@@ -33,11 +33,11 @@
             <section class="panel">
                 <h2>1. Preencha os dados</h2>
                 <div class="fichas-bar" id="fichasBar"></div>
-<div class="fichas-actions">
-    <button class="secondary" id="novaFicha" type="button">+ Novo preso</button>
-    <button class="secondary" id="aplicarTodas" type="button">Aplicar ocorrência a todas</button>
-    <button class="secondary" id="excluirFicha" type="button">Excluir esta ficha</button>
-</div>
+                <div class="fichas-actions">
+                    <button class="secondary" id="novaFicha" type="button">+ Novo preso</button>
+                    <button class="secondary" id="aplicarTodas" type="button">Aplicar ocorrência a todas</button>
+                    <button class="secondary" id="excluirFicha" type="button">Excluir esta ficha</button>
+                </div>
                 <span class="field-label">Fotografia</span>
                 <div class="photo-actions">
                     <button class="secondary" id="openCamera" type="button">Tirar foto</button>
@@ -58,7 +58,15 @@
                     placeholder="Descrição resumida da ocorrência"></textarea>
                 <div class="grid2">
                     <div><label for="article">Art.</label><input id="article" maxlength="50" placeholder="Artigo"></div>
-                    <div><label for="dp">DP</label><input id="dp" maxlength="60" placeholder="Delegacia"></div>
+                    <div>
+                        <label for="dp">DP</label>
+                        <div class="campo-com-lista">
+                            <input id="dp" maxlength="60" placeholder="Delegacia">
+                            <button class="secondary lista-btn" id="dpListaBtn" type="button"
+                                aria-label="DPs já usados">▾</button>
+                        </div>
+                        <div class="lista-sugestoes" id="dpLista" hidden></div>
+                    </div>
                 </div>
                 <div class="grid2">
                     <div><label for="bopm">BOPM</label><input id="bopm" maxlength="40" placeholder="Número"></div>
