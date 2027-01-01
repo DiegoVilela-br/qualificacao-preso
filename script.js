@@ -631,7 +631,7 @@ $('temaBtn').addEventListener('click', () => {
     'AMEAÇA': 'ART. 147 DO CP', 'DANO': 'ART. 163 DO CP', 'ESTELIONATO': 'ART. 171 DO CP',
     'DESACATO': 'ART. 331 DO CP', 'RESISTÊNCIA': 'ART. 329 DO CP', 'DESOBEDIÊNCIA': 'ART. 330 DO CP',
     'PORTE DE DROGAS PARA CONSUMO': 'ART. 28 DA LEI 11.343/06', 'ASSOCIAÇÃO PARA O TRÁFICO': 'ART. 35 DA LEI 11.343/06',
-    'EXTORSÃO': 'ART. 158 DO CP', 'ESTUPRO': 'ART. 213 DO CP'
+    'EXTORSÃO': 'ART. 158 DO CP', 'ESTUPRO': 'ART. 213 DO CP', 'ESTUPRO DE VULNERÁVEL': 'ART. 217-A DO CP', 'ASSOCIAÇÃO CRIMINOSA': 'ART. 288 DO CP', 'INJÚRIA': 'ART. 140 DO CP', 'DIFAMAÇÃO': 'ART. 139 DO CP', 'CALÚNIA': 'ART. 138 DO CP', 'IMPORTUNAÇÃO SEXUAL': 'ART. 215-A DO CP', 'PERSEGUIÇÃO': 'ART. 147-A DO CP', 'CORRUPÇÃO DE MENOR': 'ART. 244-B DO ECA', 'VIOLÊNCIA DOMÉSTICA': 'ART. 129, § 9º DO CP'
   };
 
   fields.forEach(id => $(id).addEventListener('input', () => {
@@ -758,23 +758,40 @@ const ARTIGOS_COMUNS = [
   'ART. 33 DA LEI 11.343/06',
   'ART. 35 DA LEI 11.343/06',
   'ART. 28 DA LEI 11.343/06',
+  'ART. 157 DO CP',
+  'ART. 157, § 2º DO CP',
+  'ART. 157, § 3º DO CP',
+  'ART. 155 DO CP',
+  'ART. 155, § 4º DO CP',
+  'ART. 180 DO CP',
+  'ART. 121 DO CP',
   'ART. 14 DA LEI 10.826/03',
   'ART. 16 DA LEI 10.826/03',
   'ART. 12 DA LEI 10.826/03',
-  'ART. 157 DO CP',
-  'ART. 155 DO CP',
-  'ART. 180 DO CP',
-  'ART. 171 DO CP',
-  'ART. 163 DO CP',
-  'ART. 121 DO CP',
+  'ART. 213 DO CP',
+  'ART. 217-A DO CP',
   'ART. 129 DO CP',
+  'ART. 129, § 9º DO CP',
   'ART. 147 DO CP',
+  'ART. 147-A DO CP',
+  'ART. 171 DO CP',
+  'ART. 158 DO CP',
+  'ART. 288 DO CP',
+  'ART. 163 DO CP',
+  'ART. 140 DO CP',
+  'ART. 139 DO CP',
+  'ART. 138 DO CP',
+  'ART. 215-A DO CP',
+  'ART. 244-B DO ECA',
+  'ART. 241 DO ECA',
   'ART. 329 DO CP',
   'ART. 330 DO CP',
   'ART. 331 DO CP',
   'ART. 306 DO CTB',
   'ART. 309 DO CTB',
-  'ART. 311 DO CTB'
+  'ART. 311 DO CTB',
+  'ART. 302 DO CTB',
+  'ART. 303 DO CTB'
 ];
 
 function lerArtigosUsados() {
