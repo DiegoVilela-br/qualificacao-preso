@@ -399,29 +399,6 @@ $('temaBtn').addEventListener('click', () => {
     return v ? v.toLocaleUpperCase('pt-BR') : '—';
   }
 
-  function wrapText(text, x, y, maxWidth, lineHeight, maxLines = 2) {
-    const words = String(text).split(/\s+/);
-    let line = '', lines = [];
-    for (const word of words) {
-      const test = line ? line + ' ' + word : word;
-      if (ctx.measureText(test).width > maxWidth && line) {
-        lines.push(line);
-        line = word;
-      } else {
-        line = test;
-      }
-    }
-    if (line) lines.push(line);
-    if (lines.length > maxLines) {
-      lines = lines.slice(0, maxLines);
-      let last = lines[maxLines - 1];
-      while (ctx.measureText(last + '…').width > maxWidth && last.length) last = last.slice(0, -1);
-      lines[maxLines - 1] = last + '…';
-    }
-    lines.forEach((ln, i) => ctx.fillText(ln, x, y + i * lineHeight));
-    return lines.length;
-  }
-
   function draw() {
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, 1200, 1650);
@@ -920,47 +897,6 @@ $('artigoListaBtn').addEventListener('click', () => {
     a.download = nomeArquivo(type);
     a.click();
     $('status').textContent = `Imagem ${type.toUpperCase()} gerada.`;
-  }
-
-  async function compartilhar() {
-    if (!confirmarGeracao()) return;
-
-    cancelarConfirmacaoDownload();
-    draw();
-
-    const mime = 'image/jpeg';
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, mime, .94));
-
-    if (!blob) {
-      $('status').textContent = 'Não foi possível gerar a imagem para compartilhar.';
-      return;
-    }
-
-    const arquivo = new File([blob], nomeArquivo('jpg'), { type: mime });
-
-    if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
-      try {
-        await navigator.share({
-          files: [arquivo],
-          title: 'Ficha de qualificação'
-        });
-        $('status').textContent = 'Ficha compartilhada.';
-      } catch (erro) {
-        if (erro.name !== 'AbortError') {
-          $('status').textContent = 'Não foi possível compartilhar. Use o botão Baixar JPG.';
-        }
-      }
-      return;
-    }
-
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = nomeArquivo('jpg');
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    $('status').textContent =
-      'Compartilhamento não disponível neste navegador. A ficha JPG foi baixada.';
   }
 
   async function compartilhar() {
