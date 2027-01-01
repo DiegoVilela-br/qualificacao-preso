@@ -622,9 +622,25 @@ $('temaBtn').addEventListener('click', () => {
     draw();
   });
 
+  const ARTIGO_POR_NATUREZA = {
+    'TRÁFICO DE DROGAS': 'ART. 33 DA LEI 11.343/06', 'ROUBO': 'ART. 157 DO CP', 'ROUBO QUALIFICADO': 'ART. 157, § 2º DO CP',
+    'FURTO': 'ART. 155 DO CP', 'FURTO QUALIFICADO': 'ART. 155, § 4º DO CP', 'RECEPTAÇÃO': 'ART. 180 DO CP',
+    'PORTE ILEGAL DE ARMA DE FOGO': 'ART. 14 DA LEI 10.826/03', 'POSSE IRREGULAR DE ARMA DE FOGO': 'ART. 12 DA LEI 10.826/03',
+    'HOMICÍDIO': 'ART. 121 DO CP', 'LATROCÍNIO': 'ART. 157, § 3º DO CP', 'LESÃO CORPORAL': 'ART. 129 DO CP',
+    'AMEAÇA': 'ART. 147 DO CP', 'DANO': 'ART. 163 DO CP', 'ESTELIONATO': 'ART. 171 DO CP',
+    'DESACATO': 'ART. 331 DO CP', 'RESISTÊNCIA': 'ART. 329 DO CP', 'DESOBEDIÊNCIA': 'ART. 330 DO CP',
+    'PORTE DE DROGAS PARA CONSUMO': 'ART. 28 DA LEI 11.343/06', 'ASSOCIAÇÃO PARA O TRÁFICO': 'ART. 35 DA LEI 11.343/06',
+    'EXTORSÃO': 'ART. 158 DO CP', 'ESTUPRO': 'ART. 213 DO CP'
+  };
+
   fields.forEach(id => $(id).addEventListener('input', () => {
     cancelarConfirmacaoDownload();
 
+    if (id === 'occurrence') {
+      const artigo = ARTIGO_POR_NATUREZA[String($(id).value || '').trim().toUpperCase()];
+      const atual = String($('article').value || '').trim().toUpperCase();
+      if (artigo && (!atual || Object.values(ARTIGO_POR_NATUREZA).includes(atual))) $('article').value = artigo;
+    }
     if (id === 'rg') {
       $(id).value = mascaraRG($(id).value);
     }
