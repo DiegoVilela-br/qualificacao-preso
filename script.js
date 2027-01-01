@@ -651,19 +651,34 @@ $('temaBtn').addEventListener('click', () => {
       c.width = w; c.height = h;
       const ctx = c.getContext('2d');
       ctx.drawImage(photo, 0, 0, w, h);
-      const img = ctx.getImageData(0, 0, w, h);
-      const d = img.data;
-      for (let y = 0; y < h; y++) {
-        const my = Math.min(mh - 1, (y * mh / h) | 0);
-        for (let x = 0; x < w; x++) {
-          const mx = Math.min(mw - 1, (x * mw / w) | 0);
-          if (categorias[my * mw + mx] === 0) {
-            const i = (y * w + x) * 4;
-            d[i] = 255; d[i + 1] = 255; d[i + 2] = 255;
-          }
-        }
+      const mascaraPequena = document.createElement('canvas');
+      mascaraPequena.width = mw; mascaraPequena.height = mh;
+      const mpctx = mascaraPequena.getContext('2d');
+      const dadosPequena = mpctx.createImageData(mw, mh);
+      for (let i = 0; i < mw * mh; i++) {
+        const pessoa = categorias[i] !== 0;
+        dadosPequena.data[i * 4] = 255;
+        dadosPequena.data[i * 4 + 1] = 255;
+        dadosPequena.data[i * 4 + 2] = 255;
+        dadosPequena.data[i * 4 + 3] = pessoa ? 255 : 0;
       }
-      ctx.putImageData(img, 0, 0);
+      mpctx.putImageData(dadosPequena, 0, 0);
+      const mascara = document.createElement('canvas');
+      mascara.width = w; mascara.height = h;
+      const mctx = mascara.getContext('2d');
+      mctx.imageSmoothingEnabled = true;
+      mctx.imageSmoothingQuality = 'high';
+      mctx.filter = 'blur(2px)';
+      mctx.drawImage(mascaraPequena, 0, 0, w, h);
+      const pessoaCanvas = document.createElement('canvas');
+      pessoaCanvas.width = w; pessoaCanvas.height = h;
+      const pctx = pessoaCanvas.getContext('2d');
+      pctx.drawImage(photo, 0, 0, w, h);
+      pctx.globalCompositeOperation = 'destination-in';
+      pctx.drawImage(mascara, 0, 0);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(pessoaCanvas, 0, 0);
       resultado.close();
       fotoOriginalAntesFundo = photo;
       const nova = new Image();
