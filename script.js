@@ -1027,10 +1027,6 @@ $('artigoListaBtn').addEventListener('click', () => {
       fotoImg: null
     }));
 
-    window.addEventListener('hashchange', () => {
-  if (location.hash.startsWith('#importar=')) importarDaFolha();
-});
-
     const atualVazia = fichas.length === 1 &&
   !Object.entries(fichas[0].dados).some(([k, valor]) => k !== 'date' && String(valor || '').trim()) &&
   !fichas[0].foto;
@@ -1070,6 +1066,10 @@ window.addEventListener('appinstalled', () => {
 });
 
 preencherDataAtual();
+
+window.addEventListener('hashchange', () => {
+  if (location.hash.startsWith('#importar=')) importarDaFolha();
+});
 
 const restaurou = restaurarRascunho();
 if (!importarDaFolha() && restaurou) {

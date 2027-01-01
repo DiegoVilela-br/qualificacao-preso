@@ -484,3 +484,6 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .grid2 > *, .layout > *, .fichas-actions button, .photo-actions button { min-width: 0; }
 label { line-height: 1.35; }
 input, textarea, button { max-width: 100%; }
+header { color: #fff; }
+header p { color: #cbd5e1; }
+header h1 { margin-right: 130px; }
