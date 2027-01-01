@@ -615,6 +615,72 @@ $('temaBtn').addEventListener('click', () => {
   });
 
 
+
+  let fotoOriginalAntesFundo = null;
+
+  function fundoBrancoFoto() {
+    if (!photo) { $('status').textContent = 'Carregue uma fotografia primeiro.'; return; }
+    fotoOriginalAntesFundo = photo;
+    const maxLado = 1200;
+    const escala = Math.min(1, maxLado / Math.max(photo.width, photo.height));
+    const w = Math.round(photo.width * escala), h = Math.round(photo.height * escala);
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(photo, 0, 0, w, h);
+    const img = ctx.getImageData(0, 0, w, h);
+    const d = img.data;
+    const cantos = [0, (w - 1) * 4, (h - 1) * w * 4, ((h - 1) * w + w - 1) * 4];
+    const ref = [0, 1, 2].map(i => cantos.reduce((soma, p) => soma + d[p + i], 0) / cantos.length);
+    const tolerancia = 52;
+    const visitado = new Uint8Array(w * h);
+    const pilha = [];
+    for (let x = 0; x < w; x++) { pilha.push(x); pilha.push((h - 1) * w + x); }
+    for (let y = 0; y < h; y++) { pilha.push(y * w); pilha.push(y * w + w - 1); }
+    while (pilha.length) {
+      const p = pilha.pop();
+      if (visitado[p]) continue;
+      visitado[p] = 1;
+      const i = p * 4;
+      const dist = Math.abs(d[i] - ref[0]) + Math.abs(d[i + 1] - ref[1]) + Math.abs(d[i + 2] - ref[2]);
+      if (dist > tolerancia) continue;
+      const mistura = Math.max(0, 1 - dist / tolerancia);
+      d[i] = Math.round(d[i] + (255 - d[i]) * mistura);
+      d[i + 1] = Math.round(d[i + 1] + (255 - d[i + 1]) * mistura);
+      d[i + 2] = Math.round(d[i + 2] + (255 - d[i + 2]) * mistura);
+      const x = p % w, y = (p / w) | 0;
+      if (x > 0) pilha.push(p - 1);
+      if (x < w - 1) pilha.push(p + 1);
+      if (y > 0) pilha.push(p - w);
+      if (y < h - 1) pilha.push(p + w);
+    }
+    ctx.putImageData(img, 0, 0);
+    const nova = new Image();
+    nova.onload = () => {
+      photo = nova;
+      fichas[fichaAtual].fotoImg = nova;
+      fotoRascunho = prepararFotoRascunho(nova);
+      $('photoDesfazerFundo').hidden = false;
+      salvarRascunho();
+      draw();
+      $('status').textContent = 'Fundo clareado. Se comeu parte da pessoa, toque em Desfazer fundo.';
+    };
+    nova.src = c.toDataURL('image/jpeg', .94);
+  }
+
+  $('photoFundoBranco').addEventListener('click', fundoBrancoFoto);
+  $('photoDesfazerFundo').addEventListener('click', () => {
+    if (!fotoOriginalAntesFundo) return;
+    photo = fotoOriginalAntesFundo;
+    fichas[fichaAtual].fotoImg = photo;
+    fotoOriginalAntesFundo = null;
+    $('photoDesfazerFundo').hidden = true;
+    fotoRascunho = prepararFotoRascunho(photo);
+    salvarRascunho();
+    draw();
+    $('status').textContent = 'Foto original restaurada.';
+  });
+
   $('photoRotate').addEventListener('click', () => {
     fotoAjuste.rot = (fotoAjuste.rot + 90) % 360;
     cancelarConfirmacaoDownload();
