@@ -1006,8 +1006,29 @@ $('artigoListaBtn').addEventListener('click', () => {
 
   $('download').addEventListener('click', () => download('png'));
   $('downloadJpg').addEventListener('click', () => download('jpg'));
-  $('share').addEventListener('click', compartilhar);
+  async function compartilharTodas() {
+  if (!confirmarGeracao()) return;
+  cancelarConfirmacaoDownload();
+  fichas[fichaAtual] = capturarFicha();
+  const volta = fichaAtual;
+  const arquivos = [];
+  for (let i = 0; i < fichas.length; i++) {
+    aplicarFicha(i);
+    await new Promise(r => setTimeout(r, 400));
+    draw();
+    const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', .94));
+    if (blob) arquivos.push(new File([blob], nomeArquivo('jpg'), { type: 'image/jpeg' }));
+  }
+  aplicarFicha(volta);
+  if (navigator.canShare && navigator.canShare({ files: arquivos })) {
+    try { await navigator.share({ files: arquivos, title: 'Qualificações' }); $('status').textContent = arquivos.length + ' ficha(s) compartilhada(s).'; return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  arquivos.forEach(arq => { const a = document.createElement('a'); a.href = URL.createObjectURL(arq); a.download = arq.name; a.click(); });
+  $('status').textContent = arquivos.length + ' ficha(s) baixada(s).';
+}
 
+  $('share').addEventListener('click', compartilhar);
+  $('shareTodas').addEventListener('click', compartilharTodas);
   $('clear').addEventListener('click', () => {
     if (!confirmarLimpeza) {
       confirmarLimpeza = true;
