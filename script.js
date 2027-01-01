@@ -629,7 +629,7 @@ $('temaBtn').addEventListener('click', () => {
           segmentador = new SelfieSegmentation({
             locateFile: arquivo => 'https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/' + arquivo
           });
-          segmentador.setOptions({ modelSelection: 1 });
+          segmentador.setOptions({ modelSelection: 0 });
           resolve(segmentador);
         } catch (e) { reject(e); }
       };
@@ -656,9 +656,22 @@ $('temaBtn').addEventListener('click', () => {
       const pessoa = document.createElement('canvas');
       pessoa.width = w; pessoa.height = h;
       const pctx = pessoa.getContext('2d');
+      const mascara = document.createElement('canvas');
+      mascara.width = w; mascara.height = h;
+      const mctx = mascara.getContext('2d');
+      mctx.drawImage(resultado.segmentationMask, 0, 0, w, h);
+      const dadosMascara = mctx.getImageData(0, 0, w, h);
+      const dm = dadosMascara.data;
+      for (let i = 0; i < dm.length; i += 4) {
+        const a = dm[i + 3] / 255;
+        const firme = Math.max(0, Math.min(1, (a - 0.42) / 0.18));
+        dm[i] = 255; dm[i + 1] = 255; dm[i + 2] = 255;
+        dm[i + 3] = Math.round(firme * 255);
+      }
+      mctx.putImageData(dadosMascara, 0, 0);
       pctx.drawImage(photo, 0, 0, w, h);
       pctx.globalCompositeOperation = 'destination-in';
-      pctx.drawImage(resultado.segmentationMask, 0, 0, w, h);
+      pctx.drawImage(mascara, 0, 0);
       ctx.drawImage(pessoa, 0, 0);
       fotoOriginalAntesFundo = photo;
       const nova = new Image();
