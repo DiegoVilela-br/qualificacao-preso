@@ -167,7 +167,8 @@
   const CHAVE_APAGAR_RASCUNHO = 'qualificacao_apagar_rascunho';
   const PRAZO_RASCUNHO = 24 * 60 * 60 * 1000;
 
-  function salvarRascunho() {
+  function salvarRascunho(imediato) {
+  if (!imediato) { clearTimeout(salvarRascunho._t); salvarRascunho._t = setTimeout(() => salvarRascunho(true), 600); return; }
     fichas[fichaAtual] = capturarFicha();
 
     const registro = {
@@ -193,6 +194,7 @@
           fichas: registro.fichas.map(ficha => ({ ...ficha, foto: null }))
         };
         localStorage.setItem(CHAVE_RASCUNHO, JSON.stringify(semFotos));
+$('status').textContent = '⚠ Armazenamento cheio: rascunho salvo SEM as fotos. Gere as fichas agora.';
       } catch (erro2) {
         // Se o navegador bloquear o armazenamento, a ficha continua funcionando.
       }
