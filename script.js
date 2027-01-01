@@ -1027,9 +1027,13 @@ $('artigoListaBtn').addEventListener('click', () => {
       fotoImg: null
     }));
 
+    window.addEventListener('hashchange', () => {
+  if (location.hash.startsWith('#importar=')) importarDaFolha();
+});
+
     const atualVazia = fichas.length === 1 &&
-      !Object.values(fichas[0].dados).some(valor => String(valor || '').trim()) &&
-      !fichas[0].foto;
+  !Object.entries(fichas[0].dados).some(([k, valor]) => k !== 'date' && String(valor || '').trim()) &&
+  !fichas[0].foto;
     const primeira = atualVazia ? 0 : fichas.length;
     fichas = atualVazia ? novas : fichas.concat(novas);
 
