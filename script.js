@@ -619,23 +619,22 @@ $('temaBtn').addEventListener('click', () => {
   let fotoOriginalAntesFundo = null;
   let segmentador = null;
 
-  function carregarSegmentador() {
-    return new Promise((resolve, reject) => {
-      if (segmentador) return resolve(segmentador);
-      const script = document.createElement('script');
-      script.src = 'https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js';
-      script.onload = () => {
-        try {
-          segmentador = new SelfieSegmentation({
-            locateFile: arquivo => 'https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/' + arquivo
-          });
-          segmentador.setOptions({ modelSelection: 0 });
-          resolve(segmentador);
-        } catch (e) { reject(e); }
-      };
-      script.onerror = reject;
-      document.head.appendChild(script);
+  async function carregarSegmentador() {
+    if (segmentador) return segmentador;
+    const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+    const fileset = await vision.FilesetResolver.forVisionTasks(
+      'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+    );
+    segmentador = await vision.ImageSegmenter.createFromOptions(fileset, {
+      baseOptions: {
+        modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite',
+        delegate: 'GPU'
+      },
+      runningMode: 'IMAGE',
+      outputCategoryMask: true,
+      outputConfidenceMasks: false
     });
+    return segmentador;
   }
 
   async function fundoBrancoFoto() {
@@ -643,36 +642,29 @@ $('temaBtn').addEventListener('click', () => {
     $('status').textContent = 'Recortando a pessoa e deixando o fundo branco...';
     try {
       const seg = await carregarSegmentador();
-      const resultado = await new Promise((resolve, reject) => {
-        seg.onResults(resolve);
-        seg.send({ image: photo }).catch(reject);
-      });
+      const resultado = seg.segment(photo);
+      const mascaraCat = resultado.categoryMask;
+      const mw = mascaraCat.width, mh = mascaraCat.height;
+      const categorias = mascaraCat.getAsUint8Array();
       const w = photo.width, h = photo.height;
       const c = document.createElement('canvas');
       c.width = w; c.height = h;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(0, 0, w, h);
-      const pessoa = document.createElement('canvas');
-      pessoa.width = w; pessoa.height = h;
-      const pctx = pessoa.getContext('2d');
-      const mascara = document.createElement('canvas');
-      mascara.width = w; mascara.height = h;
-      const mctx = mascara.getContext('2d');
-      mctx.drawImage(resultado.segmentationMask, 0, 0, w, h);
-      const dadosMascara = mctx.getImageData(0, 0, w, h);
-      const dm = dadosMascara.data;
-      for (let i = 0; i < dm.length; i += 4) {
-        const a = dm[i + 3] / 255;
-        const firme = Math.max(0, Math.min(1, (a - 0.42) / 0.18));
-        dm[i] = 255; dm[i + 1] = 255; dm[i + 2] = 255;
-        dm[i + 3] = Math.round(firme * 255);
+      ctx.drawImage(photo, 0, 0, w, h);
+      const img = ctx.getImageData(0, 0, w, h);
+      const d = img.data;
+      for (let y = 0; y < h; y++) {
+        const my = Math.min(mh - 1, (y * mh / h) | 0);
+        for (let x = 0; x < w; x++) {
+          const mx = Math.min(mw - 1, (x * mw / w) | 0);
+          if (categorias[my * mw + mx] === 0) {
+            const i = (y * w + x) * 4;
+            d[i] = 255; d[i + 1] = 255; d[i + 2] = 255;
+          }
+        }
       }
-      mctx.putImageData(dadosMascara, 0, 0);
-      pctx.drawImage(photo, 0, 0, w, h);
-      pctx.globalCompositeOperation = 'destination-in';
-      pctx.drawImage(mascara, 0, 0);
-      ctx.drawImage(pessoa, 0, 0);
+      ctx.putImageData(img, 0, 0);
+      resultado.close();
       fotoOriginalAntesFundo = photo;
       const nova = new Image();
       nova.onload = () => {
@@ -686,6 +678,7 @@ $('temaBtn').addEventListener('click', () => {
       };
       nova.src = c.toDataURL('image/jpeg', .94);
     } catch (e) {
+      segmentador = null;
       $('status').textContent = 'Não consegui recortar. Confira a internet na primeira vez e tente de novo.';
     }
   }
