@@ -448,7 +448,18 @@ $('temaBtn').addEventListener('click', () => {
       let currentX = valueX;
       let maxWidth = lineEnd - valueX - 8;
 
-      for (const word of String(val).split(/\s+/)) {
+      const palavras = [];
+      for (const bruta of String(val).split(/\s+/)) {
+        let resto = bruta;
+        while (resto && ctx.measureText(resto).width > lineEnd - labelX - 8) {
+          let corte = resto.length;
+          while (corte > 1 && ctx.measureText(resto.slice(0, corte)).width > lineEnd - labelX - 8) corte--;
+          palavras.push(resto.slice(0, corte));
+          resto = resto.slice(corte);
+        }
+        if (resto) palavras.push(resto);
+      }
+      for (const word of palavras) {
         const test = current ? current + ' ' + word : word;
 
         if (ctx.measureText(test).width > maxWidth && current) {
@@ -617,7 +628,7 @@ $('temaBtn').addEventListener('click', () => {
     if (id === 'rg') {
       $(id).value = mascaraRG($(id).value);
     }
-    renderizarAbas();
+    if (id === 'name') renderizarAbas();
 
     salvarRascunho();
     draw();
@@ -831,14 +842,23 @@ function renderizarListaArtigos() {
 
 $('artigoListaBtn').addEventListener('click', () => {
   const caixa = $('artigoLista');
+  $('dpLista').hidden = true;
   caixa.hidden = !caixa.hidden;
   if (!caixa.hidden) renderizarListaArtigos();
 });
 
   $('dpListaBtn').addEventListener('click', () => {
     const caixa = $('dpLista');
+    $('artigoLista').hidden = true;
     caixa.hidden = !caixa.hidden;
     if (!caixa.hidden) renderizarListaDps();
+  });
+
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.campo-com-lista')) {
+      $('dpLista').hidden = true;
+      $('artigoLista').hidden = true;
+    }
   });
 
   function slugArquivo(texto) {
@@ -950,7 +970,7 @@ $('artigoListaBtn').addEventListener('click', () => {
   const arquivos = [];
   for (let i = 0; i < fichas.length; i++) {
     aplicarFicha(i);
-    await new Promise(r => setTimeout(r, 400));
+    await new Promise(r => setTimeout(r, 150));
     draw();
     const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', .94));
     if (blob) arquivos.push(new File([blob], nomeArquivo('jpg'), { type: 'image/jpeg' }));
@@ -959,7 +979,7 @@ $('artigoListaBtn').addEventListener('click', () => {
   if (navigator.canShare && navigator.canShare({ files: arquivos })) {
     try { await navigator.share({ files: arquivos, title: 'Qualificações' }); $('status').textContent = arquivos.length + ' ficha(s) compartilhada(s).'; return; } catch (e) { if (e.name === 'AbortError') return; }
   }
-  arquivos.forEach(arq => { const a = document.createElement('a'); a.href = URL.createObjectURL(arq); a.download = arq.name; a.click(); });
+  arquivos.forEach(arq => { const a = document.createElement('a'); a.href = URL.createObjectURL(arq); a.download = arq.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
   $('status').textContent = arquivos.length + ' ficha(s) baixada(s).';
 }
 
@@ -1026,6 +1046,17 @@ $('artigoListaBtn').addEventListener('click', () => {
       ajuste: { zoom: 1, x: 0, y: 0, rot: 0 },
       fotoImg: null
     }));
+
+    const chaveFicha = d => (String(d.name || '').trim().toUpperCase() + '|' + String(d.rg || '').replace(/\D/g, ''));
+    const existentes = new Set(fichas.map(f => chaveFicha(f.dados)));
+    const novasFiltradas = novas.filter(f => !existentes.has(chaveFicha(f.dados)));
+    if (!novasFiltradas.length) {
+      history.replaceState(null, '', location.pathname + location.search);
+      $('status').textContent = 'Essas fichas já estavam no aparelho. Nada foi duplicado.';
+      return true;
+    }
+    novas.length = 0;
+    novas.push(...novasFiltradas);
 
     const atualVazia = fichas.length === 1 &&
   !Object.entries(fichas[0].dados).some(([k, valor]) => k !== 'date' && String(valor || '').trim()) &&

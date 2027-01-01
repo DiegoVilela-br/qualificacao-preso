@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'qualificacao-preso-v26';
+﻿const CACHE_NAME = 'qualificacao-preso-v27';
 
 const FILES_TO_CACHE = [
     './',
@@ -43,10 +43,12 @@ self.addEventListener('fetch', event => {
     event.respondWith(
         fetch(event.request)
             .then(response => {
-                const copia = response.clone();
-                caches.open(CACHE_NAME).then(cache => {
-                    cache.put(event.request, copia);
-                });
+                if (response.ok && new URL(event.request.url).origin === self.location.origin) {
+                    const copia = response.clone();
+                    caches.open(CACHE_NAME).then(cache => {
+                        cache.put(event.request, copia).catch(() => {});
+                    });
+                }
                 return response;
             })
             .catch(() => caches.match(event.request))

@@ -50,11 +50,11 @@
                 <input class="hidden-file" id="photo" type="file" accept="image/*">
                 <input class="hidden-file" id="cameraPhoto" type="file" accept="image/*" capture="environment">
 
-                <label for="name">Nome completo</label><input id="name" maxlength="100" placeholder="Nome completo">
+                <label for="name">Nome completo</label><input id="name" autocapitalize="words" maxlength="100" placeholder="Nome completo">
                 <div class="grid2">
                     <div><label for="rg">RG</label><input id="rg" maxlength="12" placeholder="00.000.000-0"
                             inputmode="text" autocomplete="off"></div>
-                    <div><label for="nickname">Vulgo</label><input id="nickname" maxlength="50" placeholder="Vulgo">
+                    <div><label for="nickname">Vulgo</label><input id="nickname" autocapitalize="words" maxlength="50" placeholder="Vulgo">
                     </div>
                 </div>
                 <label for="address">Endereço</label><input id="address" maxlength="160" placeholder="Endereço">
@@ -81,8 +81,8 @@
                     </div>
                 </div>
                 <div class="grid2">
-                    <div><label for="bopm">BOPM</label><input id="bopm" maxlength="40" placeholder="Número"></div>
-                    <div><label for="bopc">BOPC</label><input id="bopc" maxlength="40" placeholder="Número"></div>
+                    <div><label for="bopm">BOPM</label><input id="bopm" inputmode="numeric" maxlength="40" placeholder="Número"></div>
+                    <div><label for="bopc">BOPC</label><input id="bopc" inputmode="numeric" maxlength="40" placeholder="Número"></div>
                 </div>
                 <label for="date">Data</label><input id="date" type="date">
                 <div class="check warn" id="check" aria-live="polite"></div>
@@ -103,7 +103,7 @@
                 <div class="photo-adjust" id="photoAdjust" hidden>
                     <span class="field-label">Ajustar foto</span>
                     <label for="photoZoom">Zoom da foto</label>
-                    <input id="photoZoom" type="range" min="100" max="300" value="100">
+                    <input id="photoZoom" type="range" min="50" max="300" value="100">
                     <label for="photoX">Mover para os lados</label>
                     <input id="photoX" type="range" min="-100" max="100" value="0">
                     <label for="photoY">Mover para cima/baixo</label>
