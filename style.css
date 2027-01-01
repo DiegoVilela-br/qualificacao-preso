@@ -487,3 +487,10 @@ input, textarea, button { max-width: 100%; }
 header { color: #fff; }
 header p { color: #cbd5e1; }
 header h1 { margin-right: 130px; }
+
+/* Identidade Qualificação: preto + vermelho, distinta do QPAE e da Folha */
+header { background: #0a0a0a; border-bottom: 6px solid #c8102e; }
+.primary { background: #c8102e; }
+.primary:hover { background: #a50d26; }
+input:focus, textarea:focus { outline: 3px solid #c8102e33; border-color: #c8102e; }
+.fichas-aba.ativa, .aba-ficha.ativa { background: #0a0a0a; color: #fff; border-color: #0a0a0a; box-shadow: inset 0 -3px 0 #c8102e; }
